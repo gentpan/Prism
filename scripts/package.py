@@ -109,6 +109,12 @@ def verify(archive):
             if not url.startswith(("data:", "#")) and str(Path(name).parent / url) not in paths:
                 raise ValueError(f"unresolved resource: {url}")
     functions = archive.read("prism/functions.php").decode()
+    # Guest identity belongs to WordPress. Only deletion of the old profile is allowed.
+    client = archive.read("prism/assets/prism.min.js").decode()
+    if "comment-form-cookies-consent" in functions + client + archive.read("prism/style.css").decode():
+        raise ValueError("obsolete comment checkbox in release")
+    if "prism-commenter" in re.sub(r"""localStorage\.removeItem\(["']prism-commenter["']\)""", "", client):
+        raise ValueError("legacy commenter storage in release")
     for page in (root / "page-templates").glob("*.php"):
         if f"'page-templates/{page.name}' =>" not in functions or f"case 'page-templates/{page.stem}':" not in functions:
             raise ValueError(f"missing template {page.name}")

@@ -300,11 +300,16 @@ if ( is_admin() ) {
 }
 
 // Comments.
-// Let WordPress own consent, cookie lifetime and storage. Never embed guest
-// details in the shared note stream.
+// Keep public form configuration free of visitor data. WordPress owns storage.
+function prism_comment_cookie_field() {
+    if ( is_user_logged_in() || ! get_option( 'show_comments_cookies_opt_in' ) ||
+        ! has_action( 'set_comment_cookies', 'wp_set_comment_cookies' ) ) return '';
+    return 'wp-comment-cookies-consent';
+}
+
 function prism_comment_cookie_config() {
     return esc_attr( wp_json_encode( [
-        'enabled' => has_action( 'set_comment_cookies', 'wp_set_comment_cookies' ) && get_option( 'show_comments_cookies_opt_in' ),
+        'field' => prism_comment_cookie_field(),
         'hash' => COOKIEHASH, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN,
     ] ) );
 }
@@ -320,6 +325,8 @@ add_filter( 'comment_form_default_fields', function ( $fields ) {
         $html = new WP_HTML_Tag_Processor( str_replace( '>' . $original, '>' . $label, $fields[ $field ] ) );
         if ( $html->next_tag( 'label' ) ) $html->add_class( 'screen-reader-text' );
         if ( ! $html->next_tag( 'input' ) ) continue;
+        // Always populate the guest fields in the browser, never in cacheable HTML.
+        if ( ! is_user_logged_in() ) $html->set_attribute( 'value', '' );
         if ( 'url' === $field ) {
             // Accept bare domains in the native form. GlassInput restores URL validation.
             $html->set_attribute( 'type', 'text' );
@@ -330,9 +337,9 @@ add_filter( 'comment_form_default_fields', function ( $fields ) {
         $html->set_attribute( 'placeholder', $label . ( 'url' === $field ? '' : ' *' ) );
         $fields[ $field ] = $html->get_updated_html();
     }
-    if ( isset( $fields['cookies'] ) ) {
-        $fields['cookies'] = preg_replace( '~(<label[^>]*>).*?(</label>)~s', '$1在此浏览器记住昵称、邮箱和网址$2', $fields['cookies'] );
-    }
+    unset( $fields['cookies'] );
+    $field = prism_comment_cookie_field();
+    if ( $field ) $fields['cookies'] = '<input type="hidden" name="' . esc_attr( $field ) . '" value="yes">';
     return $fields;
 }, 5 );
 

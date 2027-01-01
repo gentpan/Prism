@@ -21,6 +21,19 @@ add_filter( 'page_template_hierarchy', function ( $templates ) {
     return $templates;
 } );
 
+// Route cached paths from older installations without touching plugin or child templates.
+add_filter( 'template_include', static function ( $template ) {
+    $base = get_template_directory() . '/';
+    if ( ! is_string( $template ) || ! str_starts_with( $template, $base ) ) return $template;
+    $file = substr( $template, strlen( $base ) );
+    $former = [ 'archive.php', 'category.php', 'date.php', 'search.php', 'tag.php' ];
+    if ( PRISM_PACKED ) {
+        if ( isset( PRISM_PAGE_TEMPLATES[ $file ] ) ) return $base . 'index.php';
+        $former = array_merge( $former, [ '404.php', 'home.php', 'page.php', 'single.php' ] );
+    }
+    return in_array( $file, $former, true ) ? $base . 'index.php' : $template;
+}, 1 );
+
 // Assets.
 function prism_page_styles( ...$extra ) {
     if ( PRISM_PACKED ) return;

@@ -1,27 +1,16 @@
 import {NoteComposer,Keyword,extractKeywords} from './note-composer'
 import {useEffect,useRef,useState} from 'react'
-import {Heart,MessageCircle,UserRound,Mail,Globe} from 'lucide-react'
-import {GlassInput} from './glass/glass-input'
-import {CommentSubmit} from './comment-submit'
+import {Heart,MessageCircle} from 'lucide-react'
+import {CommentSubmit,sendForm} from './comment-submit'
 import {LoadingRing,showSubmitProgress} from './loading'
-import {commentCookies,clearLegacyCommenter,savedCommenter,websiteAddress} from './content'
+import {GuestInput,savedCommenter,VisitorIdentity,websiteAddress} from './content'
 import {toast} from './toast'
 import {arrangeNotePhotos} from './note-photos'
 
-async function send(url,body){
-    const response=await fetch(url,{method:'POST',body,mode:'same-origin',redirect:'error',headers:{'X-Prism-Comment':'1'}})
-    if(!response.headers.get('content-type')?.includes('application/json')){
-        const doc=new DOMParser().parseFromString(await response.text(),'text/html')
-        throw new Error(doc.querySelector('.wp-die-message p,.wp-die-message')?.textContent.trim() || '请刷新页面后重试。')
-    }
-    const {success,data}=await response.json()
-    if(!response.ok || !success || !data)throw new Error(typeof data==='string'?data:'操作失败，请重试。')
-    return data
-}
-
 function NoteForm({site,id,onPosted}){
-    const form=useRef(null)
-    const [saved]=useState(()=>site.member==='1'?null:savedCommenter())
+    const [form,setForm]=useState(null)
+    const [cookies]=useState(()=>JSON.parse(site.commentCookies))
+    const [saved,setSaved]=useState(()=>savedCommenter(cookies))
     const [result,setResult]=useState('')
     const [attempt,reset]=useState(0)
     const [website,setWebsite]=useState(()=>websiteAddress(saved?.url || ''))
@@ -31,23 +20,22 @@ function NoteForm({site,id,onPosted}){
         return ()=>clearTimeout(timer)
     },[result])
     async function submit(){
-        const el=form.current
-        const input=el.elements.comment
-        if(!el.reportValidity())throw new Error('')
+        const input=form.elements.comment
+        if(!form.reportValidity())throw new Error('')
         if(!input.value.trim()){
             input.focus()
             throw new Error('请先填写评论内容。')
         }
-        const body=new FormData(el)
+        const body=new FormData(form)
         if(body.has('url'))body.set('url',websiteAddress(body.get('url')))
         input.readOnly=true
         const started=performance.now()
         try{
-            const receipt=await send(site.submit,body)
+            const receipt=await sendForm(site.submit,body)
             await showSubmitProgress(started)
-            if(body.has('author'))clearLegacyCommenter()
-            if(!el.isConnected)return
+            if(!form.isConnected)return
             input.value=''
+            setSaved(savedCommenter(cookies))
             onPosted(receipt.discussion)
             const message=receipt.status==='approved'?'已发表':'已提交，等待审核'
             setResult(message)
@@ -56,24 +44,18 @@ function NoteForm({site,id,onPosted}){
     }
     if(site.login)return <a href={site.login} data-no-pjax>登录后发表评论</a>
     const required=site.required==='1'
-    return <form ref={form} className="comment-form note-form" onSubmit={e=>e.preventDefault()}>
+    return <form ref={setForm} className="comment-form note-form" onSubmit={e=>e.preventDefault()}>
         <input type="hidden" name="comment_post_ID" value={id}/>
         {site.member!=='1' && <>
-            {[[UserRound,'author','昵称','text','name',60],[Mail,'email','邮箱','email','email',100],[Globe,'url','网址（选填）','text','url',200]].map(([Icon,name,label,type,autoComplete,maxLength])=>{
-                const mandatory=required && name!=='url'
-                return <span key={name} className={'prism-field comment-form-'+name}>
-                    <GlassInput name={name} type={type} aria-label={label} placeholder={label+(mandatory?' *':'')}
-                        required={mandatory} maxLength={maxLength} autoComplete={autoComplete}
-                        start={<Icon className="field-icon" aria-hidden="true"/>} clearable="inside" clearLabel={'清空'+label}
+            {cookies.field && <input type="hidden" name={cookies.field} value="yes"/>}
+            {form && <VisitorIdentity form={form} saved={saved} compact/>}
+            {['author','email','url'].map(name=>
+                <span key={name} className={'prism-field comment-form-'+name}>
+                    <GuestInput name={name} required={required && name!=='url'}
                         {...(name==='url'?{value:website,onValueChange:setWebsite,inputMode:'url',onBlur:()=>setWebsite(websiteAddress(website))}:{defaultValue:saved?.[name] || ''})}/>
-                </span>
-            })}
+                </span>)}
         </>}
         <textarea required name="comment" aria-label="评论内容" placeholder="写下你的想法……" maxLength={65525}/>
-        {site.member!=='1' && commentCookies().enabled && <label className="comment-form-cookies-consent">
-            <input type="checkbox" name="wp-comment-cookies-consent" value="yes" defaultChecked={!!saved?.consent}/>
-            在此浏览器记住昵称、邮箱和网址
-        </label>}
         <div className="comment-action">
             <CommentSubmit key={attempt} successLabel={result || '已提交'} onConfirm={submit}
                 onConfirmError={e=>{if(e.message)toast.error(e instanceof TypeError?'网络异常，请刷新查看评论。':e.message)}}/>
@@ -116,7 +98,7 @@ function NoteActions({site,card,keywords}){
     const request=useRef(0)
     const canComment=card.open==='1'
     const likeLabel=vote.liked?'取消点赞':'点赞'
-    const interact=fields=>send(site.ajax,new URLSearchParams({action:'prism_note_interact',note,nonce,...fields}))
+    const interact=fields=>sendForm(site.ajax,new URLSearchParams({action:'prism_note_interact',note,nonce,...fields}))
     async function toggleLike(){
         if(saving==='saving')return
         setSaving('saving')
@@ -195,7 +177,7 @@ function NoteActions({site,card,keywords}){
 
 export function initNotes(mount){
     const composer=document.querySelector('[data-composer]')
-    if(composer)mount(composer).render(<NoteComposer config={JSON.parse(composer.dataset.composer)} send={send}/>)
+    if(composer)mount(composer).render(<NoteComposer config={JSON.parse(composer.dataset.composer)} send={sendForm}/>)
     for(const element of document.querySelectorAll('.note-stream .note-interactions')){
         const card=element.closest('.note-entry')
         const site=element.closest('.note-stream').dataset

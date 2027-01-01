@@ -25,15 +25,6 @@ add_filter( 'theme_page_templates', static function ( $templates ) {
     return $templates + PRISM_PAGE_TEMPLATES;
 } );
 
-// Route cached paths from older installations without touching plugin or child templates.
-add_filter( 'template_include', static function ( $template ) {
-    $base = get_template_directory() . '/';
-    if ( ! is_string( $template ) || ! str_starts_with( $template, $base ) ) return $template;
-    $file = substr( $template, strlen( $base ) );
-    $former = [ '404.php', 'archive.php', 'category.php', 'date.php', 'home.php', 'page.php', 'search.php', 'single.php', 'tag.php' ];
-    return isset( PRISM_PAGE_TEMPLATES[ $file ] ) || in_array( $file, $former, true ) ? $base . 'index.php' : $template;
-}, 1 );
-
 function prism_search_form() {
     if ( is_child_theme() && is_file( get_stylesheet_directory() . '/searchform.php' ) ) {
         get_search_form();

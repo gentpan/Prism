@@ -1,11 +1,11 @@
 import {createPortal} from 'react-dom'
-import {categoryLabel,enhanceContent,clearLegacyCommenter} from './content'
+import {categoryLabel,enhanceContent} from './content'
 import {Dictation,supportsDictation} from './dictation'
 import {ReadingTools,ReadingTrigger,toggleNight,useNight} from './reading'
 import {createRoot} from 'react-dom/client'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {House, Archive, Camera, UserRound, BookOpen, Link2, MessageCircle, ArrowUp, Sun, Moon, Rss, Check, ChevronLeft, ChevronRight, LayoutGrid, List} from 'lucide-react'
-import {CommentSubmit} from './comment-submit'
+import {CommentSubmit,sendForm} from './comment-submit'
 import {showSubmitProgress} from './loading'
 import {toast} from './toast'
 import {GlassTooltip} from './glass/glass-tooltip'
@@ -241,24 +241,13 @@ function renderPage(mount,source){
             fields.set(name,value)
             const input=form.elements.comment
             if(input)input.readOnly=true
-            const response=await fetch(form.action,{
-                method:'POST',body:fields,credentials:'same-origin',mode:'same-origin',
-                headers:{'X-Prism-Comment':'1'},redirect:'error'
-            })
-            const json=response.headers.get('content-type')?.includes('application/json')
-            if(!json){
-                const page=new DOMParser().parseFromString(await response.text(),'text/html')
-                const reason=page.querySelector('.wp-die-message p, .wp-die-message')?.textContent.trim()
-                throw new Error(reason || '暂时无法确认提交结果，请刷新页面查看。')
-            }
-            const receipt=await response.json()
-            if(!response.ok || !receipt.success || !receipt.data?.id) throw new Error('评论未提交，请检查内容后再试。')
-            if(fields.has('author'))clearLegacyCommenter()
-            const url=new URL(receipt.data.url,location.href)
+            const receipt=await sendForm(form.action,fields)
+            if(!receipt.id)throw new Error('评论未提交，请检查内容后再试。')
+            const url=new URL(receipt.url,location.href)
             await showSubmitProgress(started)
             if(!form.isConnected)return
-            setResult(receipt.data.status)
-            const message=receipt.data.status==='approved'?'评论已发表':receipt.data.status==='unapproved'?'评论已提交，等待审核':'评论已提交'
+            setResult(receipt.status)
+            const message=receipt.status==='approved'?'评论已发表':receipt.status==='unapproved'?'评论已提交，等待审核':'评论已提交'
             toast.success(message,{duration:1700})
             // A fragment-only navigation would not load the newly posted comment.
             window.setTimeout(()=>{

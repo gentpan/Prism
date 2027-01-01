@@ -11,7 +11,23 @@ import {GlassLayer} from './glass/glass-layer'
 import {GlassInput,GlassInputError} from './glass/glass-input'
 import {GlassBadge} from './glass/glass-badge'
 
-const visitorKey='prism-commenter'
+// Remove the pre-Cookie profile once per page load. Never restore it.
+try{localStorage.removeItem('prism-commenter')}catch{}
+
+const guestFields={
+    author:{label:'昵称',Icon:UserRound,type:'text',autoComplete:'name',maxLength:245},
+    email:{label:'邮箱',Icon:Mail,type:'email',autoComplete:'email',maxLength:100},
+    url:{label:'网址（选填）',Icon:Globe,type:'text',autoComplete:'url',maxLength:200}
+}
+
+export function GuestInput({name,required,...props}){
+    const {label,Icon,...defaults}=guestFields[name]
+    return <GlassInput name={name} required={required} aria-label={label}
+        placeholder={label+(required?' *':'')} clearable="inside" clearLabel={'清空'+label.split('（')[0]}
+        start={<Icon className="field-icon" aria-hidden="true" strokeWidth={1.75}/>}
+        {...defaults} {...props}/>
+}
+
 export function websiteAddress(value){
     const text=value.trim()
     if(!text || /^https?:\/\//i.test(text))return text
@@ -56,37 +72,36 @@ function enhanceAccount(form,mount){
         </GlassTooltip>)}</>)
 }
 
-function VisitorIdentity({form}){
+export function VisitorIdentity({form,saved,compact=false}){
     const [name,setName]=useState('')
     const [open,setOpen]=useState(true)
     function toggle(expand){
         if(!expand){
             const invalid=form.querySelector('.prism-field input:invalid')
             if(invalid){invalid.reportValidity();return}
-            setName(form.elements.author.value.trim())
+            setName(form.elements.author.value.trim() || '朋友')
         }
         setOpen(expand)
         form.toggleAttribute('data-known-visitor',!expand)
     }
     useLayoutEffect(()=>{
-        const {author,email}=form.elements
-        if(!author?.value.trim() || !email?.value.trim() || form.querySelector('.prism-field input:invalid'))return
+        if(!saved || !form.elements.author || form.querySelector('.prism-field input:invalid'))return
         toggle(false)
         const reveal=event=>{
             if(event.target.closest('.prism-field'))toggle(true)
         }
         form.addEventListener('invalid',reveal,true)
-        return ()=>form.removeEventListener('invalid',reveal,true)
-    },[form])
-    function forget(){
-        clearLegacyCommenter()
-        const {hash,path,domain}=commentCookies()
-        for(const key of ['author','author_email','author_url']){
-            document.cookie='comment_'+key+'_'+hash+'=; Max-Age=0; Path='+path+(domain?'; Domain='+domain:'')
+        document.addEventListener('prism:forget-visitor',resetIdentity)
+        return ()=>{
+            form.removeEventListener('invalid',reveal,true)
+            document.removeEventListener('prism:forget-visitor',resetIdentity)
         }
-        const consent=form.elements['wp-comment-cookies-consent']
-        if(consent)consent.checked=false
-        for(const id of ['author','email','url']){
+    },[form,saved])
+    function resetIdentity(event){
+        // Keep drafts in other cards. Clear only the previously filled profile.
+        if(event.detail!==form && !form.hasAttribute('data-known-visitor'))return
+        toggle(true)
+        for(const id of Object.keys(guestFields)){
             const input=form.elements[id]
             if(!input)continue
             const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set
@@ -94,9 +109,13 @@ function VisitorIdentity({form}){
             input.dispatchEvent(new Event('input',{bubbles:true}))
         }
         setName('')
+    }
+    function forget(){
+        forgetCommenter(form)
+        document.dispatchEvent(new CustomEvent('prism:forget-visitor',{detail:form}))
         form.elements.author.focus()
     }
-    if(!name)return <div className="visitor-welcome"><UserRound aria-hidden="true"/>你好，欢迎留言。</div>
+    if(!name)return compact?null:<div className="visitor-welcome"><UserRound aria-hidden="true"/>你好，欢迎留言。</div>
     const display=name.includes('@')?'朋友':name
     return <div className="comment-identity is-visitor">
         <span className="identity-face" aria-hidden="true">{Array.from(display)[0]}</span>
@@ -114,13 +133,13 @@ function VisitorIdentity({form}){
     </div>
 }
 
-export function commentCookies(){
-    return JSON.parse(document.querySelector('[data-comment-cookies]')?.dataset.commentCookies || '{}')
+function commentCookies(form){
+    const config=form.querySelector('[data-comment-cookies]') || form.closest('[data-comment-cookies]')
+    return JSON.parse(config?.dataset.commentCookies || '{}')
 }
 
-export function savedCommenter(){
-    const {hash,enabled}=commentCookies()
-    if(!enabled)return null
+export function savedCommenter({hash,field}){
+    if(!field)return null
     try{
         const cookies=document.cookie.split(/;\s*/)
         function read(key){
@@ -128,17 +147,17 @@ export function savedCommenter(){
             const raw=cookies.find(value=>value.startsWith(prefix))?.slice(prefix.length) || ''
             return decodeURIComponent(raw.replace(/\+/g,' '))
         }
-        const email=read('author_email')
-        if(email)return {author:read('author'),email,url:read('author_url').replaceAll('&#038;','&'),consent:true}
-        // Older releases used localStorage. Retire it on the next successful submission.
-        const old=JSON.parse(localStorage.getItem(visitorKey))
-        if(old && ['author','email','url'].every(key=>typeof old[key]==='string'))return {...old,consent:false}
+        const author=read('author'),email=read('author_email'),url=read('author_url').replaceAll('&#038;','&')
+        if(author || email || url)return {author,email,url}
     }catch{}
     return null
 }
 
-export function clearLegacyCommenter(){
-    try{localStorage.removeItem(visitorKey)}catch{}
+function forgetCommenter(form){
+    const {hash,path,domain}=commentCookies(form)
+    for(const key of ['author','author_email','author_url']){
+        document.cookie='comment_'+key+'_'+hash+'=; Max-Age=0; Path='+path+(domain?'; Domain='+domain:'')
+    }
 }
 
 // Preserve the theme's sanitized icon when WordPress links become React controls.
@@ -176,13 +195,9 @@ export function enhanceContent(mount){
     }
     const visitor=form.querySelector('.visitor-identity')
     if(!visitor)return enhanceAccount(form,mount)
-    const saved=savedCommenter()
-    const consent=form.elements['wp-comment-cookies-consent']
-    if(consent && saved?.consent)consent.checked=true
-    const icons={author:UserRound,email:Mail,url:Globe}
+    const saved=savedCommenter(commentCookies(form))
     for(const input of form.querySelectorAll('input:is(#author,#email,#url)')){
         if(!['text','email','url'].includes(input.type))continue
-        const Icon=icons[input.id]
         const previous=saved?.[input.id]
         const initial=typeof previous==='string'?previous:input.value
         const isWebsite=input.id==='url'
@@ -190,8 +205,7 @@ export function enhanceContent(mount){
         field.className='prism-field prism-ui'
         input.replaceWith(field)
         mount(field).render(<Field name={input.name}>
-            <GlassInput size="lg" clearable="inside" clearLabel={{author:'清空昵称',email:'清空邮箱',url:'清空网址'}[input.id]}
-                defaultValue={isWebsite?websiteAddress(initial):initial} start={<Icon className="field-icon" aria-hidden="true" strokeWidth={1.75}/>}
+            <GuestInput size="lg" defaultValue={isWebsite?websiteAddress(initial):initial}
                 id={input.id} name={input.name} type={isWebsite?'url':input.type} required={input.required}
                 {...(isWebsite && {controller:website,pattern:'[Hh][Tt][Tt][Pp][Ss]?://.+',
                     onBlurCapture:completeWebsite,onKeyDown:e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)completeWebsite()}})}
@@ -204,6 +218,6 @@ export function enhanceContent(mount){
             {input.type==='email' && <GlassInputError className="field-hint" match="typeMismatch">请检查邮箱格式</GlassInputError>}
         </Field>)
     }
-    mount(visitor).render(<VisitorIdentity form={form}/>)
+    mount(visitor).render(<VisitorIdentity form={form} saved={saved}/>)
     return completeWebsite
 }

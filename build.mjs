@@ -5,7 +5,7 @@ import postcss from 'postcss'
 
 await build({entryPoints:['src/prism.jsx'],bundle:true,jsx:'automatic',minify:true,
   define:{'process.env.NODE_ENV':'"production"'},outfile:'assets/js/prism.js',legalComments:'linked'})
-await build({entryPoints:['src/editor-weather.js'],bundle:true,outfile:'assets/js/note-weather.js'})
+const weather=await build({entryPoints:['src/editor-weather.js'],bundle:true,write:false})
 // Keep utility classes away from Gutenberg, plugin output and the admin bar.
 const css = postcss.parse(execFileSync('node_modules/.bin/tailwindcss',['-i','src/ui.css','--minify'],{encoding:'utf8'}))
 css.walkAtRules('layer', layer=>{
@@ -40,7 +40,7 @@ const guard = {
   'note-weather': "typeof prismWeather !== 'undefined'"
 }
 const code = admin.map(name => {
-  const js = readFileSync('assets/js/' + name + '.js','utf8')
+  const js = name === 'note-weather' ? weather.outputFiles[0].text : readFileSync('assets/js/' + name + '.js','utf8')
   return guard[name] ? 'if (' + guard[name] + ') {\n' + js + '\n}' : js
 }).join('\n;\n')
 await build({stdin:{contents:code},format:'iife',minify:true,outfile:'assets/admin.min.js'})

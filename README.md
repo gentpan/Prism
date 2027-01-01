@@ -56,7 +56,7 @@ npm run package
 ```
 
 - `npm run build` 只编译开发资源。`npm run package` 重新编译并生成安装包，检查版本号和文件数量。
-- 0.1.0 安装包共 19 个文件。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
+- 0.1.1 安装包共 19 个文件。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
 - 升级保留页面已有的模板标识。直接引用主题内部 SVG 或 PHP 文件的自定义代码需要改用主题函数或 WordPress 模板接口。启用内容安全策略的站点需要允许 `img-src` 加载 `data:` 图标。
 - `src/` 存放前端源码，`assets/` 包含编译产物和静态资源，`inc/` 实现主题功能，`page-templates/` 存放页面模板。
 - 发布前同步修改 `style.css`、`package.json`、`package-lock.json` 中的版本号，编译并测试。打包脚本生成 `dist/prism.zip`，压缩包的唯一根目录为 `prism/`。

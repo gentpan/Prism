@@ -4,8 +4,6 @@ defined( 'ABSPATH' ) || exit;
 // WordPress has already checked for more specific templates in the child theme.
 if ( is_404() ) {
     prism_render( '404' );
-} elseif ( is_search() || is_category() || is_tag() || is_date() ) {
-    prism_part( 'template-parts/listing' );
 } elseif ( is_home() ) {
     prism_render( 'home' );
 } elseif ( is_page() ) {
