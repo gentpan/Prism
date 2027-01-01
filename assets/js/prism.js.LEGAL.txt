@@ -1,0 +1,112 @@
+Bundled license information:
+
+react/cjs/react.production.js:
+  /**
+   * @license React
+   * react.production.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   */
+
+react-dom/cjs/react-dom.production.js:
+  /**
+   * @license React
+   * react-dom.production.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   */
+
+react/cjs/react-jsx-runtime.production.js:
+  /**
+   * @license React
+   * react-jsx-runtime.production.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   */
+
+scheduler/cjs/scheduler.production.js:
+  /**
+   * @license React
+   * scheduler.production.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   */
+
+react-dom/cjs/react-dom-client.production.js:
+  /**
+   * @license React
+   * react-dom-client.production.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   */
+
+lucide-react/dist/esm/shared/src/utils/mergeClasses.js:
+lucide-react/dist/esm/shared/src/utils/toKebabCase.js:
+lucide-react/dist/esm/shared/src/utils/toCamelCase.js:
+lucide-react/dist/esm/shared/src/utils/toPascalCase.js:
+lucide-react/dist/esm/defaultAttributes.js:
+lucide-react/dist/esm/shared/src/utils/hasA11yProp.js:
+lucide-react/dist/esm/Icon.js:
+lucide-react/dist/esm/createLucideIcon.js:
+lucide-react/dist/esm/icons/archive.js:
+lucide-react/dist/esm/icons/arrow-up.js:
+lucide-react/dist/esm/icons/badge-check.js:
+lucide-react/dist/esm/icons/book-open.js:
+lucide-react/dist/esm/icons/camera.js:
+lucide-react/dist/esm/icons/check.js:
+lucide-react/dist/esm/icons/chevron-left.js:
+lucide-react/dist/esm/icons/chevron-right.js:
+lucide-react/dist/esm/icons/chevron-up.js:
+lucide-react/dist/esm/icons/dice-5.js:
+lucide-react/dist/esm/icons/ellipsis.js:
+lucide-react/dist/esm/icons/file-text.js:
+lucide-react/dist/esm/icons/files.js:
+lucide-react/dist/esm/icons/folder.js:
+lucide-react/dist/esm/icons/globe.js:
+lucide-react/dist/esm/icons/heart.js:
+lucide-react/dist/esm/icons/house.js:
+lucide-react/dist/esm/icons/id-card.js:
+lucide-react/dist/esm/icons/layout-grid.js:
+lucide-react/dist/esm/icons/link-2.js:
+lucide-react/dist/esm/icons/list.js:
+lucide-react/dist/esm/icons/log-out.js:
+lucide-react/dist/esm/icons/mail.js:
+lucide-react/dist/esm/icons/message-circle.js:
+lucide-react/dist/esm/icons/mic.js:
+lucide-react/dist/esm/icons/moon.js:
+lucide-react/dist/esm/icons/pause.js:
+lucide-react/dist/esm/icons/pencil.js:
+lucide-react/dist/esm/icons/play.js:
+lucide-react/dist/esm/icons/refresh-cw.js:
+lucide-react/dist/esm/icons/reply.js:
+lucide-react/dist/esm/icons/rss.js:
+lucide-react/dist/esm/icons/search.js:
+lucide-react/dist/esm/icons/shield-check.js:
+lucide-react/dist/esm/icons/square.js:
+lucide-react/dist/esm/icons/sun.js:
+lucide-react/dist/esm/icons/user-round-x.js:
+lucide-react/dist/esm/icons/user-round.js:
+lucide-react/dist/esm/icons/volume-2.js:
+lucide-react/dist/esm/icons/x.js:
+lucide-react/dist/esm/lucide-react.js:
+  /**
+   * @license lucide-react v0.577.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */

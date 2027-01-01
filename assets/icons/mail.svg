@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 31 31" width="96" height="96" fill="none"><defs><linearGradient id="xf-mail-loS-i18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#737373"></stop><stop offset="1" stop-color="#595959"></stop></linearGradient><linearGradient id="xf-mail-upS-i18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDBDBD"></stop><stop offset="1" stop-color="#959595"></stop></linearGradient>
+  <filter id="xf-mail-sh-i18" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur><feOffset dy="2" result="o"></feOffset>
+    <feColorMatrix in="o" type="matrix" values="0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0.21 0"></feColorMatrix>
+    <feMerge><feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+  </filter>
+  <filter id="xf-mail-hi-i18" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"></feColorMatrix>
+    <feOffset in="a" dy="0.7"></feOffset><feGaussianBlur stdDeviation="0.35"></feGaussianBlur>
+    <feComposite in2="a" operator="arithmetic" k2="-1" k3="1"></feComposite>
+    <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0"></feColorMatrix>
+    <feBlend in2="SourceGraphic" mode="overlay"></feBlend>
+  </filter><mask id="xf-mail-ol-i18-0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"></rect><path fill="#000" fill-rule="nonzero" d="M4 7.5C4 4.05 4.75 3.3 8.2 3.3H22.8C26.25 3.3 27 4.05 27 7.5V17.5C27 20.95 26.25 21.7 22.8 21.7H8.2C4.75 21.7 4 20.95 4 17.5Z"></path></mask><mask id="xf-mail-ol-i18-1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"></rect><path fill="#000" fill-rule="nonzero" d="M4 7.5 C4 4.05 4.75 3.3 8.2 3.3 H22.8 C26.25 3.3 27 4.05 27 7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path></mask></defs><defs><linearGradient id="xf-mail-shell-i18" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="1" stop-color="#505050"></stop><stop offset="0.16" stop-opacity="1" stop-color="#1D1D1D"></stop><stop offset="0.46" stop-opacity="1" stop-color="#181818"></stop><stop offset="0.75" stop-opacity="1" stop-color="#1E1E1E"></stop><stop offset="0.94" stop-opacity="1" stop-color="#666666"></stop><stop offset="1" stop-opacity="1" stop-color="#181818"></stop></linearGradient><linearGradient id="xf-mail-rim-i18" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="0.99" stop-color="#fff"></stop><stop offset="0.19" stop-opacity="0.36" stop-color="#fff"></stop><stop offset="0.39" stop-opacity="0.09" stop-color="#fff"></stop><stop offset="0.66" stop-opacity="0.02" stop-color="#fff"></stop><stop offset="0.89" stop-opacity="0.63" stop-color="#fff"></stop><stop offset="1" stop-opacity="0.96" stop-color="#fff"></stop></linearGradient><linearGradient id="xf-mail-gloss-i18" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="0.86" stop-color="#fff"></stop><stop offset="0.32" stop-opacity="0.35" stop-color="#fff"></stop><stop offset="0.7" stop-opacity="0.03" stop-color="#fff"></stop><stop offset="1" stop-opacity="0.18" stop-color="#fff"></stop></linearGradient>
+      <linearGradient id="xf-mail-back-i18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="1" stop-color="#171717"></stop><stop offset="0.65" stop-opacity="1" stop-color="#1E1E1E"></stop><stop offset="1" stop-opacity="1" stop-color="#434343"></stop></linearGradient>
+      <linearGradient id="xf-mail-up-fold-i18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="1" stop-color="#232323"></stop><stop offset="0.34" stop-opacity="1" stop-color="#191919"></stop><stop offset="0.74" stop-opacity="1" stop-color="#262626"></stop><stop offset="0.93" stop-opacity="1" stop-color="#565656"></stop><stop offset="1" stop-opacity="1" stop-color="#1B1B1B"></stop></linearGradient>
+      <linearGradient id="xf-mail-lid-i18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0.98" stop-color="#A7A7A7"></stop><stop offset="0.16" stop-opacity="0.98" stop-color="#5E5E5E"></stop><stop offset="0.6" stop-opacity="0.98" stop-color="#242424"></stop><stop offset="0.95" stop-opacity="1" stop-color="#1D1D1D"></stop><stop offset="1" stop-opacity="1" stop-color="#616161"></stop></linearGradient>
+      <linearGradient id="xf-mail-side-i18" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="0.88" stop-color="#181818"></stop><stop offset="0.39" stop-opacity="0.7" stop-color="#1A1A1A"></stop><stop offset="0.69" stop-opacity="0.15" stop-color="#202020"></stop><stop offset="1" stop-opacity="0.42" stop-color="#fff"></stop></linearGradient>
+      <linearGradient id="xf-mail-foldLight-i18" x1="0" x2="1"><stop offset="0" stop-opacity="0.1" stop-color="#fff"></stop><stop offset="0.28" stop-opacity="0.83" stop-color="#fff"></stop><stop offset="0.6" stop-opacity="0.96" stop-color="#fff"></stop><stop offset="1" stop-opacity="0.3" stop-color="#fff"></stop></linearGradient>
+      <radialGradient id="xf-mail-caustic-i18" cx=".5" cy="1" r=".52" gradientTransform="translate(0 .63) scale(1 .37)"><stop offset="0" stop-opacity="0.69" stop-color="#fff"></stop><stop offset="0.23" stop-opacity="0.32" stop-color="#fff"></stop><stop offset="0.87" stop-opacity="0" stop-color="#fff"></stop></radialGradient>
+      <clipPath id="xf-mail-mouth-i18"><path d="M4 7.5V-4H27V7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path></clipPath>
+      <clipPath id="xf-mail-pocket-i18"><path d="M4 7.5V17.5C4 20.95 4.75 21.7 8.2 21.7H22.8C26.25 21.7 27 20.95 27 17.5V7.5 C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path></clipPath>
+      <clipPath id="xf-mail-cap-i18"><path d="M4 7.5 C4 4.05 4.75 3.3 8.2 3.3 H22.8 C26.25 3.3 27 4.05 27 7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path></clipPath>
+    </defs>
+    <g transform="translate(0 0)">
+      <g filter="url(#xf-mail-sh-i18)"><path fill="url(#xf-mail-back-i18)" opacity=".72" d="M4 7.5C4 4.05 4.75 3.3 8.2 3.3H22.8C26.25 3.3 27 4.05 27 7.5V17.5C27 20.95 26.25 21.7 22.8 21.7H8.2C4.75 21.7 4 20.95 4 17.5Z"></path></g>
+      <path stroke="url(#xf-mail-shell-i18)" stroke-opacity=".93" stroke-linejoin="round" mask="url(#xf-mail-ol-i18-0)" d="M4 7.5C4 4.05 4.75 3.3 8.2 3.3H22.8C26.25 3.3 27 4.05 27 7.5V17.5C27 20.95 26.25 21.7 22.8 21.7H8.2C4.75 21.7 4 20.95 4 17.5Z" fill="none" stroke-width="2"></path>
+      <g clip-path="url(#xf-mail-mouth-i18)">
+      <g opacity="0" transform="translate(0 5.7)">
+        <path d="M7.2 15.6V2.3C7.2 .43 7.65 0 9.5 0H21.5C23.35 0 23.8 .43 23.8 2.3V15.6Z" fill="#fff"></path>
+        <path d="M10.3 3.35H16.7" stroke="#202020" fill="none" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.3 6.8H20.7" opacity=".76" stroke="#202020" fill="none" stroke-width="1.6" stroke-linecap="round"></path>
+      </g>
+      </g>
+      <path d="M4 7.5V17.5C4 20.95 4.75 21.7 8.2 21.7H22.8C26.25 21.7 27 20.95 27 17.5V7.5 C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z" fill="url(#xf-mail-up-fold-i18)" opacity=".87"></path>
+      <g clip-path="url(#xf-mail-pocket-i18)">
+        <path d="M3 6H28V22L17 13H14L3 22Z" fill="url(#xf-mail-side-i18)"></path>
+        <path d="M4.35 20.45L12.35 14.1 M18.65 14.1L26.65 20.45" stroke="url(#xf-mail-rim-i18)" stroke-width=".28"></path>
+        <path d="M4 7.5C4 4.05 4.75 3.3 8.2 3.3H22.8C26.25 3.3 27 4.05 27 7.5V17.5C27 20.95 26.25 21.7 22.8 21.7H8.2C4.75 21.7 4 20.95 4 17.5Z" fill="url(#xf-mail-caustic-i18)"></path>
+        <path d="M4 7.5C4 4.05 4.75 3.3 8.2 3.3H22.8C26.25 3.3 27 4.05 27 7.5V17.5C27 20.95 26.25 21.7 22.8 21.7H8.2C4.75 21.7 4 20.95 4 17.5Z" stroke="url(#xf-mail-rim-i18)" stroke-width=".76"></path>
+        <path d="M4 8.3L13.45 14.85Q15.5 16.2 17.55 14.85L27 8.3" stroke="url(#xf-mail-foldLight-i18)" stroke-width=".7"></path>
+      </g>
+      <g opacity="1" transform="translate(0 0)">
+        <g filter="url(#xf-mail-hi-i18)"><path fill="url(#xf-mail-lid-i18)" opacity=".87" d="M4 7.5 C4 4.05 4.75 3.3 8.2 3.3 H22.8 C26.25 3.3 27 4.05 27 7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path></g>
+        <g clip-path="url(#xf-mail-cap-i18)">
+          <path d="M3 1H29V4C23 9 13 7 3 13Z" fill="url(#xf-mail-gloss-i18)" opacity=".65" transform="translate(0 0)"></path>
+          <path stroke="url(#xf-mail-rim-i18)" stroke-width=".8" d="M4 7.5 C4 4.05 4.75 3.3 8.2 3.3 H22.8 C26.25 3.3 27 4.05 27 7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z"></path>
+        </g>
+        <path stroke="url(#xf-mail-shell-i18)" stroke-linejoin="round" stroke-opacity=".85" mask="url(#xf-mail-ol-i18-1)" d="M4 7.5 C4 4.05 4.75 3.3 8.2 3.3 H22.8 C26.25 3.3 27 4.05 27 7.5
+    C27 8.15 26.82 8.65 26.02 9.18 L17.55 14.85
+    C16.07 15.84 14.93 15.84 13.45 14.85 L4.98 9.18
+    C4.18 8.65 4 8.15 4 7.5Z" fill="none" stroke-width="2"></path>
+        <path stroke="url(#xf-mail-foldLight-i18)" stroke-width=".8" stroke-linecap="round" d="M4.6 8.88L13.45 14.85C14.93 15.84 16.07 15.84 17.55 14.85L26.4 8.88"></path>
+      </g>
+    </g></svg>

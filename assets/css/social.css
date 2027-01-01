@@ -1,0 +1,61 @@
+@font-face{font-family:PrismBrands;src:url(../fonts/fa-brands-400.woff2) format("woff2");font-display:block}
+@font-face{font-family:PrismRegular;src:url(../fonts/fa-regular-400.woff2) format("woff2");font-display:block}
+@font-face{font-family:PrismSolid;src:url(../fonts/fa-solid-900.woff2) format("woff2");font-display:block}
+.prism-social .prism-fa{font:normal 1em/1 PrismBrands}
+.prism-social .prism-fa-regular{font-family:PrismRegular}
+.prism-social .prism-fa-solid{font-family:PrismSolid}
+.prism-social .prism-icon-current :is(.prism-fa,svg){font-size:21px;flex:none}
+.prism-social :is(.prism-icon-current,#prism-social-samples) svg{display:block;width:1em;height:1em}
+
+/* Keep the editor, ordering buttons and appearance fields on one baseline. */
+.prism-social{--prism-field-height:40px}
+.prism-social #prism-social-list{margin-top:16px}
+.prism-social-row{
+    display:grid;grid-template-columns:28% 17% minmax(0,1fr) 156px;
+    gap:8px 16px;align-items:start;border-top:1px solid #dcdcde;padding:14px 0
+}
+.prism-social-row:last-child{padding-bottom:0}
+.prism-social-row :is(label,.prism-icon-field){min-width:0}
+.prism-social-label{display:block;font-size:13px;line-height:20px;font-weight:600;margin-bottom:6px}
+.prism-social-row>label input,.prism-social-row textarea{
+    display:block;box-sizing:border-box;width:100%;margin:0;font-weight:400
+}
+.prism-social-row textarea{font-family:monospace;resize:vertical;margin-top:6px}
+.prism-social-row>label input,.prism-social-row .button:is(.prism-icon-open,[data-move]){
+    min-height:var(--prism-field-height);height:var(--prism-field-height);margin:0;box-sizing:border-box
+}
+.prism-social .prism-icon-field button.prism-icon-open{
+    width:100%;justify-content:flex-start;gap:8px;padding:0 10px;
+    border-color:#8c8f94;background:white;line-height:1.4
+}
+.prism-social .prism-icon-field button.prism-icon-open:hover{border-color:currentColor;background:#f6f7f7}
+.prism-social .prism-icon-current{color:#1d2327;font-weight:400;min-width:0;overflow:hidden;white-space:nowrap}
+.prism-social .prism-icon-current:empty{display:none}
+.prism-social .prism-icon-current :is(img,svg,i){flex:none}
+.prism-social-action{white-space:nowrap;margin-left:auto}
+.prism-social .prism-icon-current:empty+.prism-social-action{margin:auto}
+.prism-social-extra{grid-column:1/-1;display:flex;gap:10px 20px;flex-wrap:wrap;min-width:0}
+.prism-social-extra details{min-width:0}
+.prism-social-extra details[open]{flex-basis:100%}
+.prism-social-extra summary{cursor:pointer;color:var(--muted);font-size:13px;line-height:20px;width:fit-content}
+.prism-social-extra summary:hover{color:var(--blue)}
+.prism-social-custom[open] summary{margin-bottom:8px}
+.prism-social-order{display:grid;grid-template-columns:40px 40px 60px;column-gap:8px}
+.prism-social-order .prism-social-label{grid-column:1/-1}
+.prism-social .prism-social-order .button{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.4
+}
+.prism-social .prism-social-order .button{padding:0}
+.prism-social #prism-social-samples{gap:8px;min-height:44px}
+@container(min-width:841px){
+    /* The first link labels the columns. Retain accessible labels on subsequent rows. */
+    .prism-social-row:not(:first-child) .prism-social-label{
+        position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:0
+    }
+}
+@container(max-width:840px){
+    .prism-social-row{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+}
+@container(max-width:570px){
+    .prism-social-row{grid-template-columns:minmax(0,1fr)}
+}

@@ -1,0 +1,76 @@
+/* WordPress provides the tabs, form controls and notices. */
+.wrap.prism-settings{
+    --edge:#c3c4c7;--muted:#50575e;--wash:#f6f7f7;--blue:var(--wp-admin-theme-color,#2271b1);
+    max-width:1100px;container-type:inline-size;overflow-wrap:anywhere
+}
+.prism-settings .nav-tab-wrapper{margin-bottom:20px}
+.prism-settings [hidden]{display:none!important}
+.prism-settings :is(.button,select,input:not([type=radio]),textarea){border-radius:0}
+.prism-settings .prism-panel{
+    box-sizing:border-box;min-width:0;margin:0 0 16px;padding:16px;
+    background:#fff;border:1px solid var(--edge)
+}
+.prism-settings .prism-panel h2,.prism-settings .prism-panel>legend{font-size:14px;font-weight:600;color:#1d2327;margin:0;padding:0}
+.prism-settings .prism-panel p{margin:8px 0 0}
+.prism-settings .prism-panel-head,.prism-settings .prism-save-bar{
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px
+}
+.prism-settings .prism-panel-head{justify-content:space-between}
+.prism-settings .prism-count,.prism-settings .speech-service{color:var(--muted);font-weight:400}
+.prism-settings .prism-save-bar{padding:0;margin:16px 0}
+.prism-settings :is(.prism-save-bar,.prism-panel-head,.speech-prompt,.speech-articles) .button{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:0;line-height:1.4
+}
+.prism-settings .button .dashicons,.prism-settings .button .dashicons::before{
+    display:inline-flex;align-items:center;justify-content:center;line-height:1;width:18px;height:18px;font-size:18px
+}
+.prism-settings .prism-panel>p,.prism-settings .prism-panel>legend+p{color:var(--muted);font-size:13px;line-height:1.6}
+.prism-settings>p[role=status]{background:white;border:1px solid var(--edge);border-left:4px solid var(--blue);padding:10px 12px}
+.prism-settings #prism-menu-defaults,.prism-settings #prism-social-defaults{
+    width:100%;max-width:none;margin:0 0 16px;padding:16px;border-color:var(--edge)
+}
+.prism-settings #prism-menu-defaults .prism-social-settings{margin-top:16px}
+.prism-icons #prism-menu-defaults .prism-social-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+.prism-settings #prism-webp{margin:12px 0 0;padding:0;border:0}
+@container(max-width:690px){
+    .prism-icons #prism-menu-defaults .prism-social-settings{grid-template-columns:minmax(0,1fr)}
+    .prism-settings .nav-tab-wrapper{display:flex;flex-wrap:wrap;gap:4px}
+    .prism-settings .nav-tab{margin:0 0 -1px;padding:6px 8px;font-size:13px}
+    .prism-settings .nav-tab-active{color:var(--blue);border-bottom-color:var(--blue)}
+}
+
+@container(max-width:390px){
+    .prism-settings .nav-tab{flex:1 0 auto;padding:8px 2px;text-align:center;font-size:12px;white-space:nowrap}
+}
+.prism-layouts .layout-choices{display:flex;flex-wrap:wrap;gap:12px 24px;margin:15px 0}
+.prism-layouts .prism-panel label{display:flex;align-items:center;gap:7px;font-size:13px;line-height:1.5}
+.prism-layouts label input{margin:0}
+.prism-layouts .footer-setting{margin-top:14px}
+.prism-layouts h3{margin:18px 0 0;border-top:1px solid #dcdcde;padding-top:16px;font-size:14px}
+.prism-layouts .layout-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;margin:15px 0}
+.prism-layouts .layout-pages label{display:grid;font-weight:600}
+.prism-layouts .layout-pages :is(input,select){min-width:0;width:100%;max-width:none;min-height:40px;margin:0;font-weight:400}
+.prism-layouts .x-fields{grid-template-columns:1fr 2fr;align-items:center}
+@container(max-width:790px){.prism-layouts .layout-pages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:440px){.prism-layouts .layout-pages{grid-template-columns:minmax(0,1fr)}}
+
+.prism-layouts .logo-config{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:18px;margin-block:16px}
+.prism-layouts .logo-config .layout-choices{margin:0}
+.prism-layouts .logo-preview{height:84px;border:1px solid var(--edge);color:var(--blue);display:grid;place-items:center}
+.prism-layouts .logo-preview img{object-fit:contain}
+.prism-layouts .logo-source{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.prism-layouts .logo-source :is(input,select,.button){min-height:40px;margin:0}
+.prism-layouts .logo-source input[type=url]{flex:1 1 240px;min-width:0}
+.prism-layouts .logo-source label{min-width:0}
+.prism-layouts .logo-source select{min-width:0;max-width:100%}
+@container(max-width:550px){
+    .prism-layouts .logo-config{align-items:start;gap:12px}
+    .prism-layouts .logo-config .layout-choices{display:grid;gap:8px}
+    .prism-layouts .logo-config>div:last-child{display:contents}
+    .prism-layouts .logo-source,.prism-layouts .logo-config p{grid-column:1/-1;margin:0}
+}
+
+.prism-version{display:flex;flex-wrap:wrap;gap:18px 54px;margin:18px 0;font-variant-numeric:tabular-nums}
+.prism-version dt{color:var(--muted)}
+.prism-version dd{margin:5px 0 0;font-size:16px;font-weight:600}
+.prism-updates .prism-save-bar{margin-bottom:0}

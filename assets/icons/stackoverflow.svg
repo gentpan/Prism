@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 31 31" width="96" height="96" fill="none"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.  Adapted for Prism, monochrome artwork. --><defs><linearGradient id="xf-stackoverflow-loS-i199" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#737373"></stop><stop offset="1" stop-color="#595959"></stop></linearGradient><linearGradient id="xf-stackoverflow-upS-i199" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDBDBD"></stop><stop offset="1" stop-color="#959595"></stop></linearGradient>
+  <filter id="xf-stackoverflow-sh-i199" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur><feOffset dy="2" result="o"></feOffset>
+    <feColorMatrix in="o" type="matrix" values="0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0.21 0"></feColorMatrix>
+    <feMerge><feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+  </filter>
+  <filter id="xf-stackoverflow-hi-i199" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"></feColorMatrix>
+    <feOffset in="a" dy="0.7"></feOffset><feGaussianBlur stdDeviation="0.35"></feGaussianBlur>
+    <feComposite in2="a" operator="arithmetic" k2="-1" k3="1"></feComposite>
+    <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0"></feColorMatrix>
+    <feBlend in2="SourceGraphic" mode="overlay"></feBlend>
+  </filter></defs><defs>
+        <linearGradient id="xf-stackoverflow-up-brand-i199" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="1" stop-color="#B5B5B5"></stop><stop offset="0.18" stop-opacity="1" stop-color="#4F4F4F"></stop><stop offset="0.49" stop-opacity="1" stop-color="#1F1F1F"></stop><stop offset="0.53" stop-opacity="1" stop-color="#1A1A1A"></stop><stop offset="0.88" stop-opacity="1" stop-color="#191919"></stop><stop offset="1" stop-opacity="1" stop-color="#606060"></stop></linearGradient>
+        <linearGradient id="xf-stackoverflow-glint-i199" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="0" stop-color="#fff"></stop><stop offset="0.48" stop-opacity="0.21" stop-color="#fff"></stop><stop offset="1" stop-opacity="0" stop-color="#fff"></stop></linearGradient>
+        <clipPath id="xf-stackoverflow-clip-i199" transform="translate(15.5 12.5)"><path transform="scale(0.0429688) translate(-192 -256)" d="M290.7 311L95 269.7 86.8 309l195.7 41zm51-87L188.2 95.7l-25.5 30.8 153.5 128.3zm-31.2 39.7L129.2 179l-16.7 36.5L293.7 300zM262 32l-32 24 119.3 160.3 32-24zm20.5 328h-200v39.7h200zm39.7 80H42.7V320h-40v160h359.5V320h-40z"></path></clipPath></defs>
+        <g filter="url(#xf-stackoverflow-sh-i199)"><g filter="url(#xf-stackoverflow-hi-i199)" fill="url(#xf-stackoverflow-up-brand-i199)"><g transform="translate(15.5 12.5)"><path transform="scale(0.0429688) translate(-192 -256)" d="M290.7 311L95 269.7 86.8 309l195.7 41zm51-87L188.2 95.7l-25.5 30.8 153.5 128.3zm-31.2 39.7L129.2 179l-16.7 36.5L293.7 300zM262 32l-32 24 119.3 160.3 32-24zm20.5 328h-200v39.7h200zm39.7 80H42.7V320h-40v160h359.5V320h-40z"></path></g></g></g>
+        <g clip-path="url(#xf-stackoverflow-clip-i199)"><path fill="url(#xf-stackoverflow-glint-i199)" d="M-9 1H3L-7 24H-19Z" transform="translate(0 0)"></path></g></svg>

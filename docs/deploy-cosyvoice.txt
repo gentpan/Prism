@@ -1,0 +1,30 @@
+请在我的 WordPress 站点部署 Prism 文章朗读服务，使用 CosyVoice 3，朗读声音选择【普通话、四川话、山东话三选一】。文章公开发布或更新后自动生成一份 MP3。保持原有评论听写、文章内容和人工录音不变，不修改主题源码。
+
+一、准备模型和音色
+确认站点、操作系统、处理器、可用内存与显存、磁盘空间、WP_CONTENT_DIR 和 PHP 运行用户。备份要修改的配置。使用我有权使用的参考音频，若尚未提供，请向我索取音频路径。不要自行选用他人的声音。
+
+按 https://github.com/QwenAudio/CosyVoice 的说明，在独立 Python 环境中安装 CosyVoice 3、NumPy、SoundFile 和 ffmpeg，配置 Matcha-TTS 路径。使用 FunAudioLLM/Fun-CosyVoice3-0.5B-2512 模型，确认可以从 cosyvoice.cli.cosyvoice 导入 AutoModel，先用一句中文测试所选声音。模型、生成程序、日志和参考音频放在网站公开目录以外。不在 PHP 请求中运行模型，不开放公网语音合成接口。
+
+二、配置共享目录
+在网站公开目录之外建立私有任务目录，例如 /var/lib/prism/queue。按实际路径在 wp-config.php 加载 wp-settings.php 前加入或更新这条定义，避免重复。
+define( 'PRISM_VOICE_QUEUE', '/var/lib/prism/queue' );
+
+将音频输出到实际 WP_CONTENT_DIR 下的 prism-voices 目录。PHP 和生成服务必须访问同一份任务目录和输出目录。仅授权本站 PHP 和生成服务读写任务，保证 PHP 可清理失效录音，Web 服务可读取 MP3。关闭目录列表，不授予全员写权限。
+
+三、运行生成服务
+优先使用项目提供的 prism-voice-worker/worker.py。以下是 Linux 示例，请用实际 Python 环境、模型、参考音频和目录路径替换示例值。
+
+python /opt/prism-voice-worker/worker.py \
+  --queue /var/lib/prism/queue \
+  --audio /var/www/site/wp-content/prism-voices \
+  --model /opt/models/Fun-CosyVoice3-0.5B-2512 \
+  --reference /opt/prism-voice-worker/voice.wav
+
+如果只有主题安装包，没有 worker.py，请按以下协议实现独立生成程序。每隔数秒刷新队列目录的 .online 文件时间，生成期间也要继续刷新。读取文件名为 文章ID-任务标识.json 的任务，校验正整数 id、32 位小写十六进制 token 与文件名一致。text 是标题和正文纯文本，voices 数组只含一个声音代号。mandarin 对应普通话，sichuan 对应四川话，shandong 对应山东话。每次按任务中的声音生成，不把选项写死，不把正文当作命令执行。
+
+处理中创建同名 .working 文件。用 CosyVoice 3 的 inference_instruct2 按所选声音分句合成，逗号、句末、段落分别留出约 0.28、0.62、0.9 秒的停顿。用 ffmpeg 编码 MP3，先写临时文件，再原子改名为 prism-voices/文章ID/auto-任务标识-声音代号.mp3。写入前重新检查任务是否仍存在，任务被撤销时放弃结果。失败时留下同名 .failed 文件，结束时清理任务 JSON、.working 和临时文件。
+
+四、启用和验收
+用非特权账户配置单实例后台服务，开机启动，异常自动恢复。按需加载模型，每篇生成结束后释放模型内存，保持队列监听。确认「主题设置 → 语音设置」显示「朗读生成服务已连接」，选择上述声音，勾选「发布或更新文章时自动生成朗读」并保存。
+
+在测试站验证公开发布、正文更新、同内容保存不重复生成、撤稿取消、失败重试及前台播放。检查断句和停顿。不要在正式站发布测试文章或批量重做历史文章。使用缓存时确认新音频生成后对应页面能及时刷新。交付实际路径、服务管理命令、日志位置、试听结果、资源占用和回退步骤。

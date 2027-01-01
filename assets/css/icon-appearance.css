@@ -1,0 +1,107 @@
+#prism-social-defaults h2{margin:0 0 14px}
+#prism-social-defaults .description{margin:12px 0 0}
+.prism-social-settings{--prism-field-height:40px;display:grid;grid-template-columns:28% 17% minmax(135px,1fr) minmax(212px,1.35fr);gap:12px 16px;line-height:20px;font-size:13px;color:#1d2327}
+.prism-social-settings label,.prism-social-settings legend,.prism-social-color>span{display:block;font-style:normal;line-height:20px}
+.prism-social-settings select{width:100%;max-width:none}
+.prism-social-settings :is(select,input,button){box-sizing:border-box}
+.prism-social-settings :is(.prism-social-size,.prism-social-color>div){justify-content:space-between}
+.prism-social-settings .prism-social-size input,.prism-social-settings .prism-social-color input[type=text]{flex:1;min-width:0}
+.prism-social-settings .prism-social-color input[type=color]{flex:none}
+.prism-social-styles label{flex:auto}
+.prism-social-settings .prism-social-styles span{padding:0 4px}
+.prism-social-settings [data-inherit]{grid-column:1/-1;justify-self:start}
+#prism-menu-defaults,.prism-social-override[open],#prism-social-defaults{container-type:inline-size}
+#prism-menu-defaults{margin:12px 0 20px;border:1px solid #ddd;padding:10px;max-width:414px;background:white;box-sizing:border-box}
+#update-nav-menu #prism-menu-defaults h3{margin:4px 0 14px;padding:0;font-size:15px}
+#prism-menu-defaults p.description{margin:10px 0 0;font-style:normal}
+.prism-icon-field .prism-social-override{margin:12px 0 6px}
+.prism-icon-field .prism-social-override summary{font-style:normal}
+#prism-menu-samples{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#prism-menu-samples span{display:grid;place-items:center}
+.prism-social-preview img{display:block}
+
+.prism-social-settings :is(fieldset,label,.prism-social-color){min-width:0;margin:0;font-weight:600}
+.prism-social-settings legend{padding:0;font:inherit}
+.prism-social-settings :is(select,.prism-social-styles,.prism-social-size,.prism-social-color>div){
+    display:flex;align-items:center;height:var(--prism-field-height);margin:6px 0 0;border:1px solid #8c8f94;border-radius:0;
+    font-weight:400;box-sizing:border-box;background-color:white
+}
+.prism-social-styles label{position:relative;cursor:pointer}
+.prism-social-styles label+label{border-left:1px solid #bbb}
+.prism-social-styles input{position:absolute;opacity:0;pointer-events:none}
+.prism-social-styles span{display:flex;align-items:center;justify-content:center;gap:6px;height:calc(var(--prism-field-height) - 2px);padding:0 13px}
+.prism-social-styles span:hover{background:#f0f0f1}
+.prism-social-styles input:checked+span{background:#1d2327;color:#fff;font-weight:600}
+.prism-social-styles input:checked+span img{filter:invert(1)}
+.prism-social-styles input:focus-visible+span{outline:2px dotted currentColor;outline-offset:-4px}
+@media(forced-colors:active){
+    .prism-social-styles input:checked+span{border-bottom:3px solid Highlight;box-sizing:border-box}
+    .prism-social-styles input:checked+span img{filter:none}
+}
+.prism-social-size{padding-right:10px;gap:4px;color:#555}
+.prism-social-settings .prism-social-size input,.prism-social-settings .prism-social-color input{
+    font-size:14px;margin:0;height:100%;border:0;border-radius:0;padding:0 8px;min-height:0
+}
+.prism-social-settings .prism-social-size input{width:76px}
+.prism-social-settings .prism-social-color input[type=text]{width:98px;font-family:monospace}
+.prism-social-settings .prism-social-color input[type=color]{padding:0;margin-left:8px;cursor:pointer;width:26px;height:26px}
+.prism-social-color input::-webkit-color-swatch-wrapper{padding:0}
+.prism-social-color input::-webkit-color-swatch{border:1px solid #bbb;border-radius:0}
+.prism-social-color input.is-transparent{background:repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0 0/12px 12px}
+.prism-social-color .is-transparent::-webkit-color-swatch{background:transparent!important}
+.prism-social-color .is-transparent::-moz-color-swatch{background:transparent!important}
+.prism-social-override{grid-column:1/-1;min-width:0}
+.prism-social-override summary{cursor:pointer;width:fit-content;font-size:13px}
+.prism-social-override summary span:empty{display:none}
+.prism-social-override summary span{margin-left:10px;color:var(--wp-admin-theme-color,#2271b1)}
+.prism-social-override .prism-social-settings{padding-top:14px}
+.prism-social-settings .button,.prism-icon-field .button,#prism-icon-library .button{
+    white-space:nowrap;border-radius:0;margin:0
+}
+.prism-social-settings .prism-social-color button[data-transparent]{
+    margin:0;padding:0 10px;min-height:0;height:100%;line-height:1.4;
+    border:0;border-left:1px solid #c3c4c7;background:#f6f7f7;font-size:13px
+}
+.prism-social-settings .prism-social-color button[data-transparent]:hover{background:#eaeaea}
+.prism-icon-field .prism-icon-summary button.prism-icon-reset{margin-left:auto}
+.prism-social-preview{display:flex;align-items:center;gap:16px;background:#f6f7f7;margin-top:16px;padding:6px 12px;min-height:44px}
+.prism-social-preview strong{white-space:nowrap;color:#1d2327;font-size:13px;font-weight:600}
+#prism-social-samples{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#prism-social-samples>span{
+    display:grid;place-items:center;aspect-ratio:1;box-sizing:border-box
+}
+
+@container(max-width:920px){
+    .prism-social-settings{grid-template-columns:minmax(172px,1fr) minmax(90px,.55fr) minmax(130px,.85fr) minmax(198px,1.2fr);column-gap:12px}
+    .prism-social-settings .prism-social-styles img{display:none}
+}
+@container(max-width:660px){
+    .prism-social-settings{grid-template-columns:minmax(0,1fr) minmax(198px,1fr);gap:12px}
+    .prism-social-settings fieldset{grid-column:1/-1}
+    .prism-social-settings .prism-social-styles img{display:block}
+    .prism-social-preview{flex-direction:column;align-items:start;gap:8px;padding-block:12px}
+}
+@container(max-width:380px){
+    .prism-social-settings{grid-template-columns:minmax(0,1fr) 96px}
+    .prism-social-color,.prism-social-settings fieldset{grid-column:1/-1}
+    .prism-social-settings fieldset+label{grid-column:1/-1}
+    .prism-social-styles img{width:18px;height:18px}
+    .prism-social-settings .prism-social-styles span{gap:3px;padding:0 2px}
+}
+@container(max-width:275px){
+    .prism-social-settings{grid-template-columns:minmax(0,1fr)}
+    .prism-social-settings .prism-social-styles img{display:none}
+}
+#menu-to-edit .menu-item-settings .prism-icon-field.description-wide{
+    width:100%;max-width:none;margin:8px 0 12px;clear:both;box-sizing:border-box
+}
+#menu-to-edit .prism-icon-field .prism-social-settings :is(input,select){margin-bottom:0}
+#menu-to-edit .prism-social-settings select{font-size:13px}
+#menu-to-edit .prism-icon-quick{min-width:min(100%,210px)}
+#update-nav-menu #prism-menu-defaults{border-color:#dedee2;padding:16px}
+#update-nav-menu #prism-menu-defaults h3{display:flex;align-items:center;gap:8px}
+#update-nav-menu #prism-menu-defaults h3:before{content:'';width:22px;height:22px;background:center / contain no-repeat url('../icons/menu.svg')}
+.prism-social-settings :is(.prism-social-size,.prism-social-color>div):focus-within{
+    outline:1px solid var(--wp-admin-theme-color,#2271b1);border-color:var(--wp-admin-theme-color,#2271b1)
+}
+.prism-social-settings :is(.prism-social-size,.prism-social-color) input:focus{outline:0;box-shadow:none}

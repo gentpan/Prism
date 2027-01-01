@@ -1,0 +1,31 @@
+.prism-voices fieldset.prism-panel legend{float:left}
+.prism-voices fieldset.prism-panel legend+p{clear:both;padding-top:8px;margin:0}
+.prism-voices .asr-options{display:grid;gap:12px;margin:16px 0}
+.prism-voices .speech-options{display:flex;gap:12px 20px;flex-wrap:wrap;margin:16px 0}
+.prism-voices label{display:flex;align-items:center;gap:6px}
+.prism-voices label input{margin:0;flex:none}
+.prism-voices label input[type=checkbox]{border-radius:0}
+.prism-voices .asr-options label{align-items:flex-start}
+.prism-voices .asr-options input{margin-top:2px}
+.prism-voices .asr-options span span,.prism-voices .asr-options small{color:var(--muted);font-size:13px}
+.prism-voices .asr-options span span{display:block;margin-top:3px}
+.prism-voices .speech-prompt:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:1px solid #dcdcde}
+.prism-voices .speech-prompt p,.prism-voices .speech-prompt details[open]{flex-basis:100%;min-width:0;margin:0}
+.prism-voices summary{cursor:pointer;color:var(--blue);line-height:2}
+.prism-voices .speech-prompt textarea{display:block;box-sizing:border-box;width:100%;resize:vertical;margin:6px 0 0}
+.prism-voices .speech-prompt [role=status]:empty{display:none}
+.prism-voices .speech-settings .prism-save-bar{gap:10px 16px}
+.prism-voices table{margin-top:14px}
+.prism-voices .widefat :is(th,td){vertical-align:middle}
+.prism-voices tr>:last-child:not([colspan]){text-align:center;width:96px;white-space:nowrap}
+.prism-voices .widefat td[colspan]{text-align:center}
+.prism-voices .speech-articles nav{margin-top:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.prism-voices .page-numbers{padding:4px 8px;min-width:14px;text-align:center}
+.prism-voices .page-numbers.current{font-weight:600;background:var(--wash)}
+@container(max-width:540px){
+    .prism-voices .speech-prompt details{flex-basis:100%}
+    .prism-voices .widefat :is(th,td){padding:8px 4px}
+    .prism-voices .widefat tr>:nth-child(2){width:5.4em;font-size:13px}
+    .prism-voices .widefat tr>:last-child:not([colspan]){width:68px}
+    .prism-voices button[name=generate]{min-width:0;padding-inline:6px;font-size:13px}
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 31 31" width="96" height="96" fill="none"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.  Adapted for Prism, monochrome artwork. --><defs><linearGradient id="xf-x-loS-i177" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#737373"></stop><stop offset="1" stop-color="#595959"></stop></linearGradient><linearGradient id="xf-x-upS-i177" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDBDBD"></stop><stop offset="1" stop-color="#959595"></stop></linearGradient>
+  <filter id="xf-x-sh-i177" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur><feOffset dy="2" result="o"></feOffset>
+    <feColorMatrix in="o" type="matrix" values="0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0 0.404 0 0 0 0.21 0"></feColorMatrix>
+    <feMerge><feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+  </filter>
+  <filter id="xf-x-hi-i177" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"></feColorMatrix>
+    <feOffset in="a" dy="0.7"></feOffset><feGaussianBlur stdDeviation="0.35"></feGaussianBlur>
+    <feComposite in2="a" operator="arithmetic" k2="-1" k3="1"></feComposite>
+    <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0"></feColorMatrix>
+    <feBlend in2="SourceGraphic" mode="overlay"></feBlend>
+  </filter></defs><defs>
+        <linearGradient id="xf-x-up-brand-i177" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="1" stop-color="#B5B5B5"></stop><stop offset="0.18" stop-opacity="1" stop-color="#4F4F4F"></stop><stop offset="0.49" stop-opacity="1" stop-color="#1F1F1F"></stop><stop offset="0.53" stop-opacity="1" stop-color="#1A1A1A"></stop><stop offset="0.88" stop-opacity="1" stop-color="#191919"></stop><stop offset="1" stop-opacity="1" stop-color="#606060"></stop></linearGradient>
+        <linearGradient id="xf-x-glint-i177" x1=".14" y1="0" x2=".86" y2="1"><stop offset="0" stop-opacity="0" stop-color="#fff"></stop><stop offset="0.48" stop-opacity="0.21" stop-color="#fff"></stop><stop offset="1" stop-opacity="0" stop-color="#fff"></stop></linearGradient>
+        <clipPath id="xf-x-clip-i177" transform="translate(15.5 12.5)"><path transform="scale(0.0429688) translate(-256 -256)" d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"></path></clipPath></defs>
+        <g filter="url(#xf-x-sh-i177)"><g filter="url(#xf-x-hi-i177)" fill="url(#xf-x-up-brand-i177)"><g transform="translate(15.5 12.5)"><path transform="scale(0.0429688) translate(-256 -256)" d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"></path></g></g></g>
+        <g clip-path="url(#xf-x-clip-i177)"><path fill="url(#xf-x-glint-i177)" d="M-9 1H3L-7 24H-19Z" transform="translate(0 0)"></path></g></svg>
