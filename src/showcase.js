@@ -1,8 +1,19 @@
+function watchFriendImage(img){
+    function failed(){
+        const fallback=img.dataset.fallback
+        if(!fallback)return img.remove()
+        delete img.dataset.fallback
+        img.classList.add('friend-icon')
+        img.src=fallback
+    }
+    img.addEventListener('error',failed)
+    if(img.complete && !img.naturalWidth)failed()
+}
+
 // Enhance the existing blocks in place. Original links, media and text still work without JS.
 export function enhanceShowcase(){
     for(const img of document.querySelectorAll('.foot-friend-avatar img')){
-        if(img.complete && !img.naturalWidth)img.remove()
-        else img.addEventListener('error',()=>img.remove(),{once:true})
+        watchFriendImage(img)
     }
     const body=document.querySelector('[data-showcase]')
     if(!body)return
@@ -17,17 +28,19 @@ export function enhanceShowcase(){
             badge.setAttribute('aria-hidden','true')
             const initial=Array.from(link.textContent.trim())[0] || '↗'
             badge.textContent=initial
-            if(!image && link.dataset.favicon){
-                image=new Image(32,32)
+            const {avatar,favicon}=link.dataset
+            if(!image && (avatar || favicon)){
+                image=new Image(46,46)
                 image.alt=''
                 image.loading='lazy'
                 image.referrerPolicy='no-referrer'
-                image.src=link.dataset.favicon
+                if(avatar && favicon)image.dataset.fallback=favicon
+                if(!avatar)image.className='friend-icon'
+                image.src=avatar || favicon
             }
             if(image){
-                image.addEventListener('error',()=>image.remove(),{once:true})
-                if(image.complete && !image.naturalWidth)image.remove()
-                else badge.append(image)
+                badge.append(image)
+                watchFriendImage(image)
             }
             item.prepend(badge)
             link.classList.add('friend-name')

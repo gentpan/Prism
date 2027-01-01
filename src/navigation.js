@@ -1,14 +1,21 @@
-import {toast} from './toast'
 import {slidePage} from './pagination'
 import {beginLoading,randomTransition} from './loading'
 
 // Use WordPress's rendered templates for both direct visits and in-site navigation.
 const region = '#prism-page'
+const minimumLoaderMs = 500
 const pageKey = url => url.pathname + url.search
 const metadata = 'link[rel="canonical"],link[rel="shortlink"],link[rel="alternate"],link[rel="prev"],link[rel="next"],meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"]'
 let unmount, mount, active, current = pageKey(location)
 const positions = new Map()
 let entry = 0, sequence = 0
+
+// Old archive links still select the requested year on the server.
+function cleanArchiveUrl(url, root){
+    if(!root.querySelector('#archive-calendar'))return
+    url.searchParams.delete('archive_year')
+    if(url.hash==='#archive-calendar')url.hash=''
+}
 
 function eligible(url) {
     return url.origin === location.origin &&
@@ -55,42 +62,6 @@ function activationPoint(element){
     return {x:rect.left+rect.width/2,y:(Math.max(0,rect.top)+Math.min(innerHeight,rect.bottom))/2}
 }
 
-function archiveKey(href){
-    const url=new URL(href,location.href)
-    url.searchParams.delete('archive_year')
-    return pageKey(url).replace(/%[a-f0-9]{2}/gi,part=>part.toUpperCase())
-}
-
-async function changeArchive(results,url,back,controller){
-    const request=new URL(url)
-    request.searchParams.set('prism_archive_fragment','1')
-    results.querySelector('details').open=false
-    results.setAttribute('aria-busy','true')
-    const clear=()=>results.removeAttribute('aria-busy')
-    controller.signal.addEventListener('abort',clear,{once:true})
-    try{
-        const response=await fetch(request,{signal:controller.signal,mode:'same-origin'})
-        if(!response.ok)throw Error()
-        const doc=new DOMParser().parseFromString(await response.text(),'text/html')
-        if(active!==controller)return
-        const next=doc.querySelector('.archive-results')
-        const year=url.searchParams.get('archive_year')
-        if(!next || (year && next.dataset.year!==year))throw Error()
-        if(!back){
-            remember()
-            entry=++sequence
-            history.pushState({prism:entry},'',url)
-        }
-        current=pageKey(url)
-        results.replaceWith(next)
-        if(back)scrollPage(url,positions.get(entry))
-        else next.querySelector('summary').focus({preventScroll:true})
-    }finally{
-        controller.signal.removeEventListener('abort',clear)
-        if(active===controller)clear()
-    }
-}
-
 export async function navigate(href, back = false, kind = 'page', trigger = document.activeElement){
     const url = new URL(href,location.href)
     if(!eligible(url) || !mount)return location.assign(url.href)
@@ -98,31 +69,26 @@ export async function navigate(href, back = false, kind = 'page', trigger = docu
     const controller = active = new AbortController()
     const timeout = setTimeout(()=>controller.abort('timeout'),15000)
     const old = document.querySelector(region)
-    const results=old.querySelector('.prism-archive .archive-results')
-    if(results && (back || trigger?.closest('.archive-years')) && archiveKey(current)===archiveKey(url)){
-        try{
-            await changeArchive(results,url,back,controller)
-        }catch{
-            if(active!==controller)return
-            if(back)location.reload()
-            else toast.error('未能加载这一年的归档，请重试。')
-        }finally{
-            clearTimeout(timeout)
-            if(active===controller)active=null
-        }
-        return
+    const finish=beginLoading(old,kind,controller.signal,trigger)
+    // The minimum runs in parallel with the request.
+    const minimum=new Promise(resolve=>setTimeout(resolve,minimumLoaderMs))
+    async function complete(){
+        clearTimeout(timeout)
+        await minimum
+        finish()
+        if(active===controller)active=null
     }
     const origin=kind==='random' && activationPoint(trigger)
-    const finish=beginLoading(old,kind,controller.signal)
-    // Run the short ring animation alongside the request, even on a warm cache.
-    const ring=kind==='random' && !matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? new Promise(resolve=>setTimeout(resolve,520)) : null
+    let fallback=url
+    let leaving=false
     try{
         const slide=kind==='pagination' && slidePage(trigger,controller.signal)
         const response = await fetch(url,{signal:controller.signal,headers:{Accept:'text/html'}})
         const destination = new URL(response.url)
         destination.hash ||= url.hash
         if(!response.ok || !eligible(destination) || !response.headers.get('content-type')?.includes('text/html'))throw Error()
+        // Script-dependent articles need a full load. Keep the post already drawn.
+        if(kind==='random')fallback=destination
         const doc = new DOMParser().parseFromString(await response.text(),'text/html')
         if(active !== controller)return
         const page = doc.querySelector(region)
@@ -131,16 +97,19 @@ export async function navigate(href, back = false, kind = 'page', trigger = docu
         // DOMParser treats noscript fallbacks as live elements when imported.
         content?.querySelectorAll('.home-feed .prism-photo > noscript').forEach(node=>node.remove())
         const main = content?.querySelector('#main')
-        if(!main || !page.querySelector('.primary') || !page.querySelector('#lookup form') ||
-            !page.querySelector('.feed-address') || page.querySelector('script:not([type="application/ld+json"])') ||
-            doc.getElementById('prism-js')?.src !== document.getElementById('prism-js')?.src)throw Error()
-        if(kind==='random' && !back && !destination.hash && doc.body.classList.contains('single-post')){
-            if(ring)await ring
+        const native=!main || !page.querySelector('.primary') || !page.querySelector('#lookup form') ||
+            !page.querySelector('.feed-address') || !!page.querySelector('script:not([type="application/ld+json"])') ||
+            doc.getElementById('prism-js')?.src !== document.getElementById('prism-js')?.src
+        if(kind==='random' && main && !back && !destination.hash && doc.body.classList.contains('single-post')){
+            // Start a native departure while the button is still showing its ring.
+            if(!native)await minimum
             if(active!==controller)return
-            await randomTransition(origin,controller.signal)
+            await randomTransition(origin,controller.signal,native)
             if(active!==controller)return
-            if(document.documentElement.hasAttribute('data-sweep'))page.querySelector('[data-post-entry]')?.setAttribute('data-wave-entry','')
+            if(!native && document.documentElement.hasAttribute('data-sweep'))page.querySelector('[data-post-entry]')?.setAttribute('data-wave-entry','')
         }
+        if(native)throw Error()
+        cleanArchiveUrl(destination,main)
         if(slide)await slide
         if(active!==controller)return
         if(!back){
@@ -167,47 +136,86 @@ export async function navigate(href, back = false, kind = 'page', trigger = docu
         scrollPage(destination, back ? positions.get(entry) : null)
         document.dispatchEvent(new CustomEvent('prism:loaded',{detail:{url:destination.href}}))
     }catch{
+        await minimum
         if(active!==controller)return
         if(pageKey(location)===pageKey(url)){
-            history.replaceState(history.state,'',url)
+            // A script-dependent page needs a real reload. Carry the saved
+            // reading position across it once, just as an in-page Back would.
+            const resume=back ? positions.get(entry) : undefined
+            history.replaceState({...history.state,prismResume:resume},'',url)
             location.reload()
         }else if(back)location.replace(url.href)
-        else location.assign(url.href)
+        else{
+            location.assign(fallback.href)
+            if(kind==='random' && !controller.signal.aborted){
+                // Keep the ring in place until the next document takes over.
+                leaving=true
+                clearTimeout(timeout)
+                watchDocumentLoad(controller)
+            }
+        }
     }finally{
-        clearTimeout(timeout)
-        finish()
-        if(active===controller)active=null
+        if(!leaving)await complete()
     }
 }
 
+// Native navigation has no fetch finally block. Clear the ring before the
+// browser caches this document, and when a navigation is cancelled.
+function beginDocumentLoad(url){
+    active?.abort()
+    const controller=active=new AbortController()
+    const {signal}=controller
+    beginLoading(document.querySelector(region),'page',signal)
+    // A fresh document discards the overlay, so keep the current one until then.
+    const launch=setTimeout(()=>{
+        if(pageKey(url)===pageKey(location)){
+            if(location.hash)history.replaceState(history.state,'',url)
+            location.reload()
+        }else location.assign(url.href)
+    },minimumLoaderMs)
+    signal.addEventListener('abort',()=>clearTimeout(launch),{once:true})
+    watchDocumentLoad(controller)
+}
+
+function watchDocumentLoad(controller){
+    const {signal}=controller
+    const stop=()=>controller.abort()
+    const timeout=setTimeout(stop,15000)
+    signal.addEventListener('abort',()=>{
+        clearTimeout(timeout)
+        if(active===controller)active=null
+    },{once:true})
+    addEventListener('pagehide',stop,{signal})
+    addEventListener('keydown',event=>{if(event.key==='Escape')stop()},{signal})
+    window.navigation?.addEventListener('navigateerror',stop,{signal})
+}
+
 export function startNavigation(init){
+    const initial=new URL(location.href)
+    cleanArchiveUrl(initial,document)
+    if(initial.href!==location.href){
+        history.replaceState(history.state,'',initial)
+        current=pageKey(initial)
+    }
     unmount = init()
     if(!window.fetch || !window.AbortController || !history.pushState || !document.querySelector(region))return
     mount = init
     history.scrollRestoration='manual'
-    history.replaceState({...history.state,prism:entry},'')
-    document.addEventListener('keydown',event=>{
-        if(event.key!=='Escape')return
-        const menu=document.querySelector('.archive-years[open]')
-        if(menu){
-            menu.open=false
-            menu.querySelector('summary').focus({preventScroll:true})
-        }
-    })
+    const {prismResume,...state}=history.state || {}
+    history.replaceState({...state,prism:entry},'')
+    if(Number.isFinite(prismResume))scrollPage(location,prismResume)
     document.addEventListener('click',event=>{
-        const menu=document.querySelector('.archive-years[open]')
-        if(menu && !menu.contains(event.target))menu.open=false
         if(event.defaultPrevented || event.button!==0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)return
         const link = event.target.closest('a[href]')
         if(!link || !link.closest(region) || link.matches('[download],[rel~="external"],[type]:not([type="button"],[type="text/html"]),.comment-author .url,.comment-reply-link,#cancel-comment-reply-link,[data-no-pjax]') ||
             (link.target && link.target!=='_self'))return
-        if(link.matches('.archive-years a[aria-current]')){
+        const url = new URL(link.href)
+        // The brand always opens a fresh document, even on the home page.
+        if(link.matches('.brand') && url.origin===location.origin){
             event.preventDefault()
-            link.closest('details').open=false
-            link.closest('details').querySelector('summary').focus({preventScroll:true})
+            beginDocumentLoad(url)
             return
         }
-        const url = new URL(link.href)
         if(!eligible(url) || pageKey(url)===current)return
         event.preventDefault()
         const random=link.matches('.random-link')

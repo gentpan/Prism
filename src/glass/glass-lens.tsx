@@ -63,7 +63,9 @@ const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
 function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
   let byColor = svgCache.get(el)
   if (!byColor) svgCache.set(el, (byColor = new Map()))
-  let img = byColor.get(color)
+  // Menu glyphs keep their DOM node through navigation but change their paths.
+  const key = color + (el.dataset.glassGlyph ?? '')
+  let img = byColor.get(key)
   if (!img) {
     const clone = el.cloneNode(true) as SVGSVGElement
     clone.removeAttribute('class')
@@ -74,7 +76,7 @@ function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string
     img = new Image()
     img.onload = redraw
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
-    byColor.set(color, img)
+    byColor.set(key, img)
   }
   if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h)
 }

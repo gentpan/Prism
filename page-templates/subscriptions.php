@@ -10,9 +10,26 @@ the_post();
 $locked = post_password_required();
 $sources = $locked ? [] : prism_subscription_sources( get_post() );
 $items = prism_subscription_items( $sources );
-$pages = max( 1, (int) ceil( count( $items ) / 16 ) );
-$number = min( $pages, max( 1, (int) ( $_GET['feed_page'] ?? 1 ) ) );
-$base = get_permalink();
+$limit = 10;
+$page_count = max( 1, (int) ceil( count( $items ) / $limit ) );
+$number = max( 1, min( (int) ( $_GET['feed_page'] ?? 1 ), $page_count ) );
+$offset = ( $number - 1 ) * $limit;
+// Follow the last visible URL if a scheduled sync moved the page boundary.
+$after = $_GET['feed_after'] ?? '';
+if ( $number > 1 && is_string( $after ) && $after !== '' ) {
+    foreach ( $items as $index => $item ) {
+        if ( sha1( $item['url'] ) === $after ) {
+            $offset = $index + 1;
+            break;
+        }
+    }
+}
+// Refresh all open pages together so a new post can displace an older card.
+$pages = $fragment ? max( 1, min( (int) ( $_GET['feed_pages'] ?? 1 ), $page_count ) ) : 1;
+$batch = array_slice( $items, $offset, $pages * $limit );
+$next = $offset + count( $batch ) < count( $items ) ? add_query_arg( [
+    'feed_page' => $number + $pages, 'feed_after' => sha1( $batch[ count( $batch ) - 1 ]['url'] ),
+], get_permalink() ) : '';
 $caption = $body = '';
 if ( ! $fragment ) {
     add_filter( 'the_content', 'prism_subscription_copy', 8 );
@@ -23,13 +40,13 @@ if ( ! $fragment ) {
 <main id="main" class="frame showcase discovery subscription-page">
     <?php get_template_part( 'template-parts/page-intro', null, [
         'caption' => $caption, 'icon' => 'rss',
-        'stats' => $locked ? [] : [ '订阅源' => count( $sources ), '文章' => count( $items ) ],
+        'stats' => $locked ? [] : [ '订阅源' => count( array_unique( array_column( $items, 'id' ) ) ), '文章' => count( $items ) ],
     ] ); ?>
     <?php if ( trim( $body ) ) : ?><div class="prose archive-copy"><?php echo $body; ?></div><?php wp_link_pages(); endif; ?>
     <?php if ( ! $locked ) : ?>
     <div class="subscription-stream" data-subscriptions>
         <div class="subscription-cards">
-        <?php foreach ( array_slice( $items, ( $number - 1 ) * 16, 16 ) as $row ) :
+        <?php foreach ( $batch as $row ) :
             $source = $sources[ $row['id'] ];
             $icon = prism_friend_favicon( $source['url'] );
             $date = $row['updated'];
@@ -48,14 +65,10 @@ if ( ! $fragment ) {
             </article>
         <?php endforeach; ?>
         </div>
-        <?php if ( ! $items ) : ?><p class="showcase-empty">暂时没有订阅文章。</p><?php endif; ?>
-        <?php if ( $pages > 1 ) : ?>
-            <nav class="subscription-pages" aria-label="订阅翻页">
-                <?php if ( $number > 1 ) : ?><a href="<?php echo esc_url( add_query_arg( 'feed_page', $number - 1, $base ) ); ?>">← 上一页</a><?php endif; ?>
-                <span><?php echo $number . ' / ' . $pages; ?></span>
-                <?php if ( $number < $pages ) : ?><a href="<?php echo esc_url( add_query_arg( 'feed_page', $number + 1, $base ) ); ?>">下一页 →</a><?php endif; ?>
-            </nav>
-        <?php endif; ?>
+        <?php if ( ! $items ) : ?><p class="showcase-empty">最近 <?php echo PRISM_FEED_WINDOW_DAYS; ?> 天没有订阅更新。</p><?php endif; ?>
+        <div class="note-pager">
+            <?php if ( $next ) : ?><a href="<?php echo esc_url( $next ); ?>" data-no-pjax>点击加载</a><?php endif; ?>
+        </div>
     </div>
     <?php endif; ?>
 </main>

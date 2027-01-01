@@ -90,11 +90,11 @@ function prism_icon_matches() {
         return $matches;
     }
     $matches = [
-        '说说' => 'chat', '存档' => 'archive', '友链' => 'links', '好物' => 'gift', '订阅' => 'rss', '访客来源' => 'map',
+        '说说' => 'chat', '存档' => 'archive', '友链' => 'friends', '好物' => 'gift', '订阅' => 'rss', '访客来源' => 'map',
         '统计' => 'dashboard', '站点统计' => 'dashboard', '数据统计' => 'dashboard', 'stats' => 'dashboard',
         '主页' => 'home', '博客' => 'posts', 'archives' => 'archive', '文章归档' => 'archive',
         '器材' => 'camera', 'photo' => 'camera', 'photos' => 'gallery', '图集' => 'gallery',
-        '友情链接' => 'links', '留言板' => 'comment', '评论' => 'comment', '联系' => 'mail',
+        '友情链接' => 'friends', '留言板' => 'comment', '评论' => 'comment', '联系' => 'mail',
         '关于我' => 'about', '关于本站' => 'about', '笔记' => 'notes', '搜索' => 'search',
     ];
     foreach ( prism_icon_names() as $name => $label ) {
@@ -263,6 +263,9 @@ function prism_navigation_icon( $title, $classes = [], $current = false, $item_i
         return '';
     }
     $icon->set_attribute( 'style', "--menu-filter:$filter;--menu-night:$night" );
+    if ( 'auto' === $look['style'] && ! $bg && '#202020' === $color ) {
+        $icon->set_attribute( 'data-menu-motion', $name );
+    }
     return $icon->get_updated_html();
 }
 

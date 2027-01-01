@@ -2,8 +2,8 @@ import {NoteComposer,Keyword,extractKeywords} from './note-composer'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Check,Heart,MessageCircle,Send} from 'lucide-react'
 import {sendForm} from './comment-submit'
-import {RecentEdit,locateComment} from './discussion'
-import {LoadingRing,showSubmitProgress} from './loading'
+import {CommentBadge,CommentRegion,CommentTime,DeviceIcons,RecentEdit,locateComment} from './discussion'
+import {LoadingRing,showSubmitProgress,mountPager} from './loading'
 import {GuestInput,savedCommenter,VisitorIdentity,websiteAddress} from './content'
 import {toast} from './toast'
 import {arrangeNotePhotos} from './note-photos'
@@ -178,13 +178,34 @@ function NoteActions({site,card,keywords}){
         <section id={'replies-'+note} className="note-replies" aria-label="说说评论" hidden={!open}>
             {(open!==null) && <>
                 {canComment && <NoteForm site={site} id={note} onPosted={posted}/>}
-                <div aria-live="polite" aria-busy={loading}>
-                    {discussion.rows.map(row=><div className="note-reply" key={row.id} id={'note-comment-'+row.id}>
-                        <strong>{row.name}</strong><time>{row.date}</time>
+                <div className="discussion" aria-live="polite" aria-busy={loading}>
+                    {discussion.rows.map(row=><div className="note-reply comment-body" key={row.id} id={'note-comment-'+row.id}>
+                        <header className="comment-author">
+                            <div className="comment-portrait" aria-hidden="true">
+                                {Array.from(row.name)[0]}
+                                {row.avatar && <img src={row.avatar} alt="" loading="lazy" onError={e=>e.currentTarget.hidden=true}/>}
+                            </div>
+                            <div className="comment-info">
+                                <strong>
+                                    {row.url?<a className="url" href={row.url} rel="ugc nofollow">{row.name}</a>:row.name}
+                                    {row.badges?.map(badge=><span className="comment-badge-slot" key={badge.type}><CommentBadge {...badge}/></span>)}
+                                </strong>
+                            </div>
+                            {row.source && (row.source.browser || row.source.system || row.source.region || row.source.lookup) &&
+                                <span className="comment-source">
+                                    {(row.source.browser || row.source.system) && <span className="comment-devices">
+                                        <DeviceIcons devices={[row.source.browser,row.source.system].filter(Boolean)}/>
+                                    </span>}
+                                    {(row.source.lookup || row.source.region) && <CommentRegion url={row.source.lookup} region={row.source.region} flag={row.source.flag} detail={row.source.detail}/>}
+                                </span>}
+                        </header>
+                        <span className="comment-time"><CommentTime date={row.date} dateTime={row.datetime}/></span>
                         {row.edit && <span className="comment-actions prism-ui"><RecentEdit id={row.id} edit={row.edit} onSaved={({text})=>
                             setDiscussion(prev=>({...prev,rows:prev.rows.map(r=>r.id===row.id?{...r,text}:r)}))}/></span>}
-                        {row.pending && <p>你的评论正在等待审核。</p>}
-                        <p>{row.text}</p>
+                        <div className="comment-content">
+                            {row.pending && <p className="awaiting">你的评论正在等待审核。</p>}
+                            <p>{row.text}</p>
+                        </div>
                     </div>)}
                     {!opening && (retryOffset!==null || discussion.more) &&
                         <button type="button" className="note-more" disabled={loading} aria-busy={loading}
@@ -213,46 +234,15 @@ export function initNotes(mount){
     const stream=document.querySelector('.collection-page>.note-stream')
     const pager=stream?.parentElement.querySelector('.note-pager')
     if(!pager)return
-    const button=pager.querySelector('a')
-    const status=pager.querySelector('[role=status]')
     const controller=new AbortController()
-    const {signal}=controller
-    button.addEventListener('click',async event=>{
-        if(event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)return
-        event.preventDefault()
-        if(button.hasAttribute('aria-busy'))return
-        button.setAttribute('aria-busy','true')
-        button.textContent='加载中'
-        const url=new URL(button.href)
-        url.searchParams.set('prism_note_fragment','1')
-        try{
-            const response=await fetch(url,{signal,mode:'same-origin',redirect:'error'})
-            if(!response.ok)throw Error()
-            const doc=new DOMParser().parseFromString(await response.text(),'text/html')
-            if(signal.aborted || !stream.isConnected)return
-            const batch=doc.querySelector('.note-stream')
-            if(!batch || batch.dataset.archive!==stream.dataset.archive)throw Error()
-            const cards=[...batch.querySelectorAll(':scope > .note-entry')].filter(card=>!document.getElementById(card.id))
-            const next=doc.querySelector('.note-pager a')
-            if(next && new URL(next.href).searchParams.get('note_page')===url.searchParams.get('note_page'))throw Error()
-            stream.append(...cards)
-            for(const card of cards)mountCard(card,mount)
-            stream.dispatchEvent(new CustomEvent('prism:notes-added',{bubbles:true,detail:cards}))
-            if(event.detail===0 && cards.length){
-                cards[0].tabIndex=-1
-                cards[0].focus({preventScroll:true})
-            }
-            status.textContent='已加载 '+cards.length+' 条说说'+(next?'':'，已全部加载')
-            if(next){
-                button.href=next.href
-                button.textContent='点击加载'
-            }else button.remove()
-        }catch{
-            if(!signal.aborted){
-                button.textContent='点击重试'
-                status.textContent='加载失败'
-            }
-        }finally{button.removeAttribute('aria-busy')}
-    },{signal})
+    mountPager(mount,pager,controller.signal,'note',doc=>{
+        const batch=doc.querySelector('.note-stream')
+        if(!batch || batch.dataset.archive!==stream.dataset.archive)throw Error()
+        const cards=[...batch.querySelectorAll(':scope > .note-entry')].filter(card=>!document.getElementById(card.id))
+        stream.append(...cards)
+        for(const card of cards)mountCard(card,mount)
+        stream.dispatchEvent(new CustomEvent('prism:notes-added',{bubbles:true,detail:cards}))
+        return cards
+    })
     return ()=>controller.abort()
 }

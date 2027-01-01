@@ -88,9 +88,6 @@ $prism_cover = $prism_article && ! post_password_required() && has_post_thumbnai
                     </div>
                 </footer>
             <?php endif; ?>
-            <div class="post-tools prism-ui" data-permalink="<?php echo esc_url( $prism_permalink ); ?>">
-                <?php the_post_navigation( [ 'prev_text' => '← <span>%title</span>', 'next_text' => '<span>%title</span> →' ] ); ?>
-            </div>
         <?php elseif ( is_single() && ! post_password_required() ) :
             the_tags( '<div class="post-taxonomy">', '', '</div>' );
         endif; ?>

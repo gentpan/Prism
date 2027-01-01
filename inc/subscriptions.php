@@ -1,6 +1,10 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+const PRISM_FEED_CARDS_PER_SOURCE = 2;
+const PRISM_FEED_WINDOW_DAYS = 30;
+const PRISM_FEED_CACHE_LIMIT = 10;
+
 // Keep editor-defined RSS blocks separate from the legacy Links directory.
 function prism_subscription_sources( $page ) {
     $sources = [];
@@ -143,6 +147,51 @@ function prism_subscription_home_items( $source ) {
     return $items;
 }
 
+function prism_fetch_subscription( $url, $headers ) {
+    $args = [ 'timeout' => 8, 'redirection' => 3, 'limit_response_size' => 4194305, 'headers' => $headers ];
+    $response = wp_safe_remote_get( $url, $args );
+    if ( 403 !== wp_remote_retrieve_response_code( $response ) || ! str_starts_with( $url, 'https://' ) ) return $response;
+
+    // Some public feeds set a session cookie and explicitly ask for a same-page reload.
+    // Never execute the response, follow a supplied URL, or persist the session.
+    $body = wp_remote_retrieve_body( $response );
+    $type = wp_remote_retrieve_header( $response, 'content-type' );
+    if ( strlen( $body ) > 1024 || ! is_string( $type ) || ! str_starts_with( strtolower( $type ), 'text/html' ) ||
+        ! preg_match( '~<script>\s*window\.location\.href\s*=\s*"(/[^"]*)"\s*;?\s*</script>\s*$~i', $body, $match ) ) return $response;
+    $parts = wp_parse_url( $url );
+    if ( ! ( ( $response['http_response'] ?? null ) instanceof WP_HTTP_Requests_Response ) ) return $response;
+    $raw = $response['http_response']->get_response_object();
+    if ( ! $raw || $raw->url !== $url || $raw->history || isset( $parts['query'] ) ||
+        ( $parts['path'] ?? '/' ) !== $match[1] ) return $response;
+    $cookies = array_filter( wp_remote_retrieve_cookies( $response ), static fn( $cookie ) =>
+        $cookie instanceof WP_Http_Cookie && $cookie->domain === $parts['host'] && $cookie->test( $url ) );
+    if ( ! $cookies ) return $response;
+    $args['redirection'] = 0;
+    $args['cookies'] = array_values( $cookies );
+    return wp_safe_remote_get( $url, $args );
+}
+
+// Retry only public RSS/Atom paths. Never send credentials, tokens or custom ports over HTTP.
+function prism_public_feed_retry( $url, $response ) {
+    if ( ! is_wp_error( $response ) || false === stripos( $response->get_error_message(), 'certificate has expired' ) ) return '';
+    if ( ! preg_match( '~\Ahttps://([a-z0-9.-]+)(?::443)?(/(?:blog/)?(?:feed|feeds|rss2?|atom|index)(?:\.(?:xml|php|rss|atom)|/(?:atom|rss2?))?/?|/\?feed=(?:rss2?|atom))\z~i', $url, $match ) ) return '';
+    return 'http://' . $match[1] . $match[2];
+}
+
+// Some feeds use another host for the site. Trust only the two configured hosts.
+function prism_http_feed_items( $items, $source ) {
+    $hosts = array_map( static fn( $url ) => strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ), [ $source['rss'], $source['url'] ] );
+    $accepted = [];
+    foreach ( $items as $item ) {
+        if ( ! preg_match( '~\Ahttps?://([a-z0-9.-]+)(/.*)\z~i', $item['url'], $match ) ) continue;
+        if ( ! in_array( strtolower( $match[1] ), $hosts, true ) ) continue;
+        $item['url'] = 'https://' . $match[1] . $match[2];
+        $item['via_http'] = true;
+        $accepted[ $item['url'] ] = $item;
+    }
+    return $accepted;
+}
+
 // Only a scheduled job fetches external content. A broken feed keeps its last good articles.
 function prism_sync_source( $id ) {
     $source = null;
@@ -155,9 +204,14 @@ function prism_sync_source( $id ) {
     $headers = [];
     if ( ! empty( $cache['etag'] ) ) $headers['If-None-Match'] = $cache['etag'];
     if ( ! empty( $cache['modified'] ) ) $headers['If-Modified-Since'] = $cache['modified'];
-    $response = wp_safe_remote_get( $source['rss'], [
-        'timeout' => 8, 'redirection' => 3, 'limit_response_size' => 4194305, 'headers' => $headers,
-    ] );
+    $response = prism_fetch_subscription( $source['rss'], $headers );
+    $retry_url = prism_public_feed_retry( $source['rss'], $response );
+    $via_http = '' !== $retry_url;
+    if ( $via_http ) {
+        $response = wp_safe_remote_get( $retry_url, [
+            'timeout' => 8, 'redirection' => 0, 'limit_response_size' => 4194305,
+        ] );
+    }
     $status = wp_remote_retrieve_response_code( $response );
     $cache['checked'] = time();
     unset( $cache['fallback'] );
@@ -174,9 +228,9 @@ function prism_sync_source( $id ) {
         elseif ( $reason === __( 'A valid URL was not provided.' ) ) $cache['error'] = '地址无效或无法解析';
         elseif ( 'http_request_not_executed' === $response->get_error_code() ) $cache['error'] = '地址不可用';
     }
-    if ( 304 === $status && $cache['items'] ) {
+    if ( 304 === $status && ! $via_http && $cache['items'] ) {
         $cache['error'] = '';
-    } elseif ( 200 === $status || 500 === $status ) {
+    } elseif ( 200 === $status || ( 500 === $status && ! $via_http ) ) {
         $fallback = 500 === $status;
         if ( ! $fallback ) $cache['error'] = '未读取到有效文章';
         try {
@@ -184,17 +238,17 @@ function prism_sync_source( $id ) {
         } catch ( Throwable $e ) {
             $fresh = [];
         }
+        if ( $via_http ) $fresh = prism_http_feed_items( $fresh, $source );
         if ( $fresh ) {
             foreach ( $cache['items'] as $old ) {
-                $url = $old['url'];
+                if ( ! $via_http && ! empty( $old['via_http'] ) ) continue;
+                $url = $via_http ? set_url_scheme( $old['url'], 'https' ) : $old['url'];
                 if ( $fallback || ! isset( $fresh[ $url ] ) ) $fresh[ $url ] = $old;
                 elseif ( empty( $fresh[ $url ]['published'] ) ) $fresh[ $url ]['published'] = $old['published'] ?? 0;
             }
-            $now = time();
-            usort( $fresh, static fn( $a, $b ) => prism_feed_date( $b, $now ) <=> prism_feed_date( $a, $now ) );
-            $cache['items'] = array_slice( $fresh, 0, 100 );
-            if ( $fallback ) {
-                $cache['fallback'] = 'RSS 返回 500，已从首页同步';
+            $cache['items'] = $fresh;
+            if ( $fallback || $via_http ) {
+                $cache['fallback'] = $via_http ? '证书已过期，已通过 HTTP 同步' : 'RSS 返回 500，已从首页同步';
                 unset( $cache['etag'], $cache['modified'] );
             } else {
                 $cache['etag'] = sanitize_text_field( wp_remote_retrieve_header( $response, 'etag' ) );
@@ -203,7 +257,10 @@ function prism_sync_source( $id ) {
             $cache['error'] = '';
         }
     }
+    if ( $via_http && $cache['error'] ) $cache['error'] = '证书已过期，HTTP 备用抓取失败（' . $cache['error'] . '）';
     if ( ! $cache['error'] ) $cache['success'] = $cache['checked'];
+    // Also trim older caches on a 304 or a failed refresh.
+    $cache['items'] = prism_feed_cache_items( $cache['items'] );
     update_option( 'prism_feed_source_' . $id, $cache, false );
     if ( $retry && 'prism_retry_source' !== current_action() && ! wp_next_scheduled( 'prism_retry_source', [ $id ] ) ) {
         wp_schedule_single_event( time() + 5 * MINUTE_IN_SECONDS, 'prism_retry_source', [ $id ] );
@@ -220,8 +277,15 @@ function prism_feed_date( $item, $now ) {
     return max( 0, (int) ( $item['published'] ?? 0 ), $updated <= $now ? $updated : 0 );
 }
 
+function prism_feed_cache_items( $items ) {
+    $now = time();
+    usort( $items, static fn( $a, $b ) => prism_feed_date( $b, $now ) <=> prism_feed_date( $a, $now ) );
+    return array_slice( $items, 0, PRISM_FEED_CACHE_LIMIT );
+}
+
 function prism_subscription_items( $sources ) {
     $now = time();
+    $cutoff = $now - PRISM_FEED_WINDOW_DAYS * DAY_IN_SECONDS;
     $items = [];
     if ( $sources && function_exists( 'wp_prime_option_caches' ) ) {
         wp_prime_option_caches( array_map( static fn( $id ) => 'prism_feed_source_' . $id, array_keys( $sources ) ) );
@@ -229,15 +293,26 @@ function prism_subscription_items( $sources ) {
     foreach ( $sources as $id => $source ) {
         $cache = prism_subscription_cache( $id, $source );
         foreach ( $cache['items'] as $item ) {
-            $url = esc_url_raw( $item['url'] ?? '', [ 'http', 'https' ] );
             $date = prism_feed_date( $item, $now );
-            if ( ! wp_parse_url( $url, PHP_URL_HOST ) || $date > $now || empty( $item['title'] ) ) continue;
+            if ( $date < $cutoff || $date > $now || empty( $item['title'] ) ) continue;
+            $url = esc_url_raw( $item['url'] ?? '', [ 'http', 'https' ] );
+            if ( ! wp_parse_url( $url, PHP_URL_HOST ) ) continue;
             if ( isset( $items[ $url ] ) && $items[ $url ]['updated'] >= $date ) continue;
             $items[ $url ] = [ 'id' => $id, 'url' => $url, 'updated' => $date ] + $item;
         }
     }
     usort( $items, static fn( $a, $b ) => $b['updated'] <=> $a['updated'] ?: strcmp( $a['url'], $b['url'] ) );
-    return $items;
+
+    // Apply the display limit after URL deduplication, before counting and paging.
+    $visible = $counts = [];
+    foreach ( $items as $item ) {
+        $id = $item['id'];
+        $counts[ $id ] ??= 0;
+        if ( $counts[ $id ] >= PRISM_FEED_CARDS_PER_SOURCE ) continue;
+        $counts[ $id ]++;
+        $visible[] = $item;
+    }
+    return $visible;
 }
 
 // Keep authored copy, but do not let the block renderer fetch feeds on a visitor request.

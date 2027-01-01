@@ -1,8 +1,9 @@
 import {useState,useSyncExternalStore} from 'react'
-import {PopoverTrigger} from '@ui-sdk/react/popover'
 import {X} from 'lucide-react'
-import {GlassPopover,GlassPopoverContent,GlassPopoverTitle,GlassPopoverClose} from './glass/glass-popover'
-import {GlassButtonGroupItem} from './glass/glass-button-group'
+import {Popover,PopoverTrigger,PopoverContent,PopoverTitle,PopoverClose} from '@ui-sdk/react/popover'
+import {GlassLayer} from './glass/glass-layer'
+import {GlassButton} from './glass/glass-button'
+import {roundGlass} from './optics'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {RangeSlider} from './glass/controls/RangeSlider'
 import {Switch} from './glass/controls/Switch'
@@ -46,16 +47,9 @@ function apply(){
 }
 
 function update(change){
-    // Text reflows above the controls. Keep the same point under the pointer.
-    const tools=document.querySelector('.post-tools')
-    const top=tools?.getBoundingClientRect().top
     preferences={...preferences,...change}
     if(preferences.follow)preferences.night=system.matches
     apply()
-    if(tools && ('size' in change || 'spacing' in change || 'focus' in change)){
-        const delta=tools.getBoundingClientRect().top-top
-        if(delta)window.scrollBy(0,delta)
-    }
     const {night,...reading}=preferences
     try{
         localStorage.setItem('prism-reading',JSON.stringify(reading))
@@ -68,26 +62,22 @@ system.addEventListener('change',()=>{if(preferences.follow)update({})})
 export const toggleNight=()=>update({night:!preferences.night,follow:false})
 export const useNight=()=>useSyncExternalStore(subscribe,()=>preferences.night)
 
-export function ReadingTrigger(){
-    return <GlassTooltip>
-        <PopoverTrigger aria-label="阅读设置" render={<GlassButtonGroupItem className="reading-trigger"/>}>
-            <span aria-hidden="true">Aa</span>
-        </PopoverTrigger>
-    </GlassTooltip>
-}
-
-export function ReadingTools({children}){
+export function ReadingTools(){
     const settings=useSyncExternalStore(subscribe,()=>preferences)
     const [open,setOpen]=useState(false)
     const narrow=useSyncExternalStore(subscribeWidth,()=>mobile.matches)
-    return <GlassPopover tempo="quick" open={open} onOpenChange={setOpen}>
-        {children}
-        <GlassPopoverContent className="reading-panel prism-ui" over="edge" side="top" sideOffset={12}
-            anchor=".post-tools [role=toolbar]" collisionPadding={12}>
+    return <Popover open={open} onOpenChange={setOpen}>
+        <GlassTooltip side="bottom" disabled={open}>
+            <PopoverTrigger aria-label="阅读设置" render={<GlassButton className="tool reading-trigger" size="lg" {...roundGlass}/>}>
+                <span aria-hidden="true">Aa</span>
+            </PopoverTrigger>
+        </GlassTooltip>
+        <PopoverContent className="reading-panel prism-ui" data-glass-host="" side="bottom" align="end" sideOffset={12} collisionPadding={12}>
+            <GlassLayer floating tint={0.94} blur={18} swell={false} pull={false}/>
             <div className="reading-head">
-                <GlassPopoverTitle>阅读设置</GlassPopoverTitle>
+                <PopoverTitle>阅读设置</PopoverTitle>
                 <button type="button" className="reading-reset" onClick={()=>update(defaults)}>恢复默认</button>
-                <GlassPopoverClose className="reading-close" aria-label="关闭阅读设置"><X/></GlassPopoverClose>
+                <PopoverClose className="reading-close" aria-label="关闭阅读设置"><X size={16}/></PopoverClose>
             </div>
             <div className="reading-font">
                 <RangeSlider label="字号" min={14} max={26} step={1} value={settings.size??(narrow?17:18)} onChange={size=>update({size})}/>
@@ -97,6 +87,6 @@ export function ReadingTools({children}){
                 <Switch label="专注阅读" labelSide="left" checked={settings.focus} onChange={focus=>update({focus})}/>
                 <Switch label="跟随系统" labelSide="left" checked={settings.follow} onChange={follow=>update({follow})}/>
             </div>
-        </GlassPopoverContent>
-    </GlassPopover>
+        </PopoverContent>
+    </Popover>
 }

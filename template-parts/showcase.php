@@ -32,7 +32,10 @@ if ( ! $locked ) {
             } elseif ( ! $html->is_tag_closer() ) {
                 if ( $friends && 'LI' === $tag && 1 === $depth ) ++$items;
                 if ( $friends && 'A' === $tag && 1 === $depth ) {
-                    $favicon = prism_friend_favicon( $html->get_attribute( 'href' ) );
+                    $url = $html->get_attribute( 'href' );
+                    $favicon = prism_friend_favicon( $url );
+                    $avatar = prism_friend_avatar( $url );
+                    if ( $avatar ) $html->set_attribute( 'data-avatar', esc_url_raw( $avatar ) );
                     if ( $favicon ) $html->set_attribute( 'data-favicon', $favicon );
                 }
                 if ( 'H2' === $tag && ! $depth ) ++$groups;

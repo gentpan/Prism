@@ -23,10 +23,12 @@ function prism_load_layout_settings() {
         if ( ! is_string( $value ) || ! isset( $styles[ $value ] ) ) return $fail( '请选择有效的页面样式。' );
         $layout[ $key ] = $value;
     }
-    $limit = filter_var( $data['footer_friends'] ?? prism_layout_defaults()['footer_friends'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0, 'max_range' => 12 ] ] );
-    if ( false === $limit ) return $fail( '页脚友链数量请填写 0 到 12 之间的整数。' );
+    $layout['footer_friends_enabled'] = isset( $data['footer_friends_enabled'] );
+    $limit = filter_var( $data['footer_friends'] ?? prism_layouts()['footer_friends'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => 12 ] ] );
+    if ( false === $limit ) return $fail( '页脚友链数量请填写 1 到 12 之间的整数。' );
     $layout['footer_friends'] = $limit;
     $layout['footer_views'] = isset( $data['footer_views'] );
+    $layout['footer_presence'] = isset( $data['footer_presence'] );
     $layout['footer_social'] = isset( $data['footer_social'] );
     $layout['hero_signature'] = sanitize_text_field( $data['hero_signature'] ?? prism_layouts()['hero_signature'] );
     $layout['panels'] = isset( $data['show_panels'] );
@@ -101,12 +103,15 @@ function prism_layout_page() {
                     <a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=page' ) ); ?>">新建页面 ↗</a>
                 <?php endif; ?>
             </div>
-            <label class="footer-setting">随机显示 <input class="small-text" type="number" name="footer_friends" min="0" max="12" required value="<?php echo (int) $layout['footer_friends']; ?>"> 个友链</label>
-            <p>从使用「友情链接」模板的公开页面中抽取，每个列表项放一个网站链接。实际显示数量随可用宽度调整，保留完整站名。填 0 隐藏友链栏。</p>
+            <label class="footer-setting"><input type="checkbox" name="footer_friends_enabled" value="1" <?php checked( $layout['footer_friends_enabled'] ); ?>>在首页页脚显示随机友情链接</label>
+            <label class="footer-setting">最多显示 <input class="small-text" type="number" name="footer_friends" min="1" max="12" required value="<?php echo (int) $layout['footer_friends']; ?>"> 个友链</label>
+            <p>从友情链接页随机抽取，实际显示数量随可用宽度调整。关闭后保留数量设置，不影响友情链接页和订阅。</p>
             <label class="footer-setting"><input type="checkbox" name="footer_social" value="1" <?php checked( $layout['footer_social'] ); ?>>在全站页脚显示社交图标</label>
             <p>使用「社交图标」中的链接和顺序，首页与内页同步显示。此设置不影响首页昵称旁的图标。</p>
             <label class="footer-setting"><input type="checkbox" name="footer_views" value="1" <?php checked( $layout['footer_views'] ); ?>>统计并显示总浏览量</label>
             <p>从首次启用统计起累计全站浏览量（PV）。每次打开或刷新前台页面计 1 次，同一访客重复访问也计入。总数和每日记录长期保留，关闭后暂停计数，重新开启后继续累计。</p>
+            <label class="footer-setting"><input type="checkbox" name="footer_presence" value="1" <?php checked( $layout['footer_presence'] ); ?>>显示在线人数和最近访客地区</label>
+            <p>需开启总浏览量统计。使用 5 分钟有效的 Cookie 合并同一浏览器的标签页，向 CNIP 发送访客公网 IP 查询地区。页脚仅显示地区和国旗。</p>
         </section>
         <section class="prism-panel">
             <h2>文章列表样式</h2>
@@ -164,11 +169,11 @@ function prism_subscriptions_admin() {
                 <button class="button button-primary" type="submit">立即同步</button>
             </form>
         </div>
-        <p>每小时自动分批检查 RSS 和 Atom。读取失败时保留上次成功的内容。<?php if ( $next ) echo '下次检查 ' . esc_html( wp_date( 'm-d H:i', $next ) ); ?></p>
+        <p>每小时自动分批检查 RSS 和 Atom，每个来源最多缓存 <?php echo PRISM_FEED_CACHE_LIMIT; ?> 篇。读取失败时保留上次成功的内容。订阅页只显示最近 <?php echo PRISM_FEED_WINDOW_DAYS; ?> 天的更新，每个来源最多 <?php echo PRISM_FEED_CARDS_PER_SOURCE; ?> 篇。<?php if ( $next ) echo '下次检查 ' . esc_html( wp_date( 'm-d H:i', $next ) ); ?></p>
         <?php if ( isset( $_GET['queued'] ) ) : ?><p role="status">已安排后台同步，可稍后刷新查看进度。</p><?php endif; ?>
     </section>
     <table class="widefat striped">
-        <thead><tr><th>来源</th><th>文章</th><th>最近成功</th><th>状态</th></tr></thead>
+        <thead><tr><th>来源</th><th>缓存文章</th><th>最近成功</th><th>状态</th></tr></thead>
         <tbody>
         <?php foreach ( $sources as $id => $source ) :
             $cache = prism_subscription_cache( $id, $source );
@@ -189,13 +194,111 @@ function prism_subscriptions_admin() {
 }
 
 // Settings.
+function prism_load_about_settings() {
+    if ( ! isset( $_POST['prism_about_nonce'] ) ) return;
+    check_admin_referer( 'prism_about', 'prism_about_nonce' );
+    $data = wp_unslash( $_POST );
+    $about = [ 'bio' => sanitize_textarea_field( $data['bio'] ?? '' ), 'mbti' => sanitize_text_field( $data['mbti'] ?? '' ) ];
+    if ( '' !== $about['mbti'] && ! isset( prism_personalities()[ $about['mbti'] ] ) ) {
+        return add_settings_error( 'prism_about', 'invalid', '请选择有效的性格类型。' );
+    }
+    foreach ( [ 'founded' => '建站日期', 'joined' => '加入博客十年之约的日期' ] as $key => $label ) {
+        $value = $data[ $key ] ?? '';
+        if ( '' !== $value && ! prism_about_date( $value ) ) {
+            return add_settings_error( 'prism_about', 'invalid', $label . '无效，请填写真实日期。' );
+        }
+        $about[ $key ] = $value;
+    }
+    set_theme_mod( 'prism_about', $about );
+    wp_safe_redirect( prism_settings_url( 'about', [ 'result' => 'saved' ] ) );
+    exit;
+}
+
+function prism_about_page() {
+    $about = prism_about_settings();
+    $url = prism_home_pages()['about'] ?? '';
+    settings_errors( 'prism_about' );
+    if ( 'saved' === ( $_GET['result'] ?? '' ) && ! get_settings_errors( 'prism_about' ) ) echo '<p role="status">设置已保存。</p>';
+    ?>
+    <form method="post" class="prism-options-form">
+        <?php wp_nonce_field( 'prism_about', 'prism_about_nonce' ); ?>
+        <section class="prism-panel">
+            <div class="prism-panel-head">
+                <h2>个人名片</h2>
+                <?php if ( $url ) : ?><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">查看关于页 ↗</a><?php endif; ?>
+            </div>
+            <p>用于选择了「关于」模板的页面。头像优先使用页面特色图片，社交链接沿用「社交图标」设置。页面正文单独显示在下方。</p>
+            <label>个人简介<textarea name="bio" rows="3" placeholder="写几句自我介绍"><?php echo esc_textarea( $about['bio'] ); ?></textarea></label>
+            <p>留空时依次使用首页签名、作者的个人说明或站点副标题。</p>
+            <label>性格类型（MBTI）
+                <select name="mbti">
+                    <option value="">不显示</option>
+                    <?php foreach ( prism_personalities() as $code => $name ) : ?>
+                        <option value="<?php echo esc_attr( $code ); ?>" <?php selected( $about['mbti'], $code ); ?>><?php echo esc_html( "$code · $name" ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </section>
+        <section class="prism-panel">
+            <h2>博客历程</h2>
+            <div class="about-dates">
+                <label>建站日期<input type="date" name="founded" value="<?php echo esc_attr( $about['founded'] ); ?>"></label>
+                <label>加入「博客十年之约」的日期<input type="date" name="joined" value="<?php echo esc_attr( $about['joined'] ); ?>"></label>
+            </div>
+            <p>建站日期用于计算运行天数。十年进度从加入当天开始，按站点时区每天更新。任一日期留空即可隐藏对应卡片。</p>
+        </section>
+        <div class="prism-save-bar submit"><button type="submit" id="submit" class="button button-primary">保存更改</button></div>
+    </form>
+    <?php
+}
+
+function prism_can_edit_footer_code() {
+    return current_user_can( 'manage_options' ) && current_user_can( 'unfiltered_html' );
+}
+
+function prism_load_footer_settings() {
+    if ( ! isset( $_POST['prism_footer_nonce'] ) || ! prism_can_edit_footer_code() ) return;
+    check_admin_referer( 'prism_footer', 'prism_footer_nonce' );
+    if ( ! is_string( $_POST['prism_footer_code'] ?? null ) ) {
+        add_settings_error( 'prism_footer', 'invalid', '请检查统计代码后重新保存。' );
+        return;
+    }
+    $code = trim( wp_unslash( $_POST['prism_footer_code'] ) );
+    if ( $code !== get_option( 'prism_footer_code', '' ) && ! update_option( 'prism_footer_code', $code ) ) {
+        add_settings_error( 'prism_footer', 'failed', '统计代码未保存，请重试。' );
+        return;
+    }
+    wp_safe_redirect( prism_settings_url( 'footer', [ 'result' => 'saved' ] ) );
+    exit;
+}
+
+function prism_footer_settings_page() {
+    if ( ! prism_can_edit_footer_code() ) return;
+    settings_errors( 'prism_footer' );
+    if ( 'saved' === ( $_GET['result'] ?? '' ) && empty( $_POST ) ) echo '<p role="status">设置已保存。</p>';
+    ?>
+    <form method="post" class="prism-options-form" action="<?php echo esc_url( prism_settings_url( 'footer' ) ); ?>">
+        <?php wp_nonce_field( 'prism_footer', 'prism_footer_nonce' ); ?>
+        <section class="prism-panel">
+            <h2><label for="prism-footer-code">统计代码</label></h2>
+            <p id="prism-footer-help">粘贴统计服务提供的完整代码，包含 <code>&lt;script&gt;</code> 标签。保存后在全站前台页脚生效，清空并保存即可停用。</p>
+            <p><textarea id="prism-footer-code" name="prism_footer_code" class="large-text code" rows="8" dir="ltr" spellcheck="false" autocapitalize="off" aria-describedby="prism-footer-help prism-footer-trust"><?php echo esc_textarea( get_option( 'prism_footer_code', '' ) ); ?></textarea></p>
+            <p id="prism-footer-trust" class="description">脚本会在访客的浏览器中运行，请只粘贴来自可信来源的代码。</p>
+        </section>
+        <div class="prism-save-bar submit"><button type="submit" id="submit" class="button button-primary">保存更改</button></div>
+    </form>
+    <?php
+}
+
 function prism_settings_tabs() {
     $tabs = [
         'icons' => '全站图标',
         'social' => '社交图标',
         'layouts' => '内容布局',
+        'about' => '关于页',
         'webp' => '图片压缩',
     ];
+    if ( prism_can_edit_footer_code() ) $tabs['footer'] = '设置页脚';
     if ( current_user_can( 'manage_options' ) ) $tabs['feeds'] = '友链订阅';
     if ( current_user_can( 'update_themes' ) ) $tabs['updates'] = '版本更新';
     if ( ! prism_bulk_webp_allowed() ) unset( $tabs['webp'] );
@@ -253,6 +356,8 @@ function prism_settings_load() {
             if ( current_user_can( 'upload_files' ) ) wp_enqueue_media();
 
             break;
+        case 'footer': prism_load_footer_settings(); break;
+        case 'about': prism_load_about_settings(); break;
         case 'updates': prism_update_settings_load(); break;
         case 'social': prism_load_social_settings(); break;
         case 'webp': prism_enqueue_bulk_webp(); break;
@@ -290,6 +395,8 @@ function prism_settings_page() {
         if ( 'social' === $tab ) prism_social_page();
         elseif ( 'updates' === $tab ) prism_update_page();
         elseif ( 'layouts' === $tab ) prism_layout_page();
+        elseif ( 'footer' === $tab ) prism_footer_settings_page();
+        elseif ( 'about' === $tab ) prism_about_page();
         elseif ( 'feeds' === $tab ) prism_subscriptions_admin();
         elseif ( 'webp' === $tab ) {
             ?>

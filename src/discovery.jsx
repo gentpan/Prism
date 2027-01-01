@@ -1,3 +1,4 @@
+import {mountPager} from './loading'
 
 const format=n=>n.toLocaleString('zh-CN')
 function summary(mount,values){
@@ -98,29 +99,50 @@ function visitors(body,mount){
     }
 }
 
-export function watchSubscriptions(){
+export function watchSubscriptions(mount){
     const page=document.querySelector('.subscription-page')
     const stream=page?.querySelector('[data-subscriptions]')
     if(!stream)return
     const controller=new AbortController()
     const {signal}=controller
-    let pending=false
+    const list=stream.querySelector('.subscription-cards')
+    const pager=stream.querySelector('.note-pager')
+    if(!list || !pager)return
+    const link=card=>card.querySelector('h2 a').href
+    let pending=false,pages=1
+    const updateNext=mountPager(mount,pager,signal,'feed',doc=>{
+        const batch=doc.querySelector('.subscription-cards')
+        if(!batch)throw Error()
+        const seen=new Set([...list.children].map(link))
+        const cards=[...batch.children].filter(card=>!seen.has(link(card)))
+        list.append(...cards)
+        pages++
+        return cards
+    })
     async function update(){
-        if(pending || document.hidden || !stream.isConnected)return
+        if(pending || document.hidden || !stream.isConnected || pager.querySelector('[aria-busy]'))return
         pending=true
         try{
             const url=new URL(location.href)
             url.searchParams.set('prism_feed_fragment','1')
+            const requestedPages=pages
+            if(pages>1)url.searchParams.set('feed_pages',String(pages))
             const response=await fetch(url,{signal,cache:'no-store',mode:'same-origin'})
             if(!response.ok)return
             const doc=new DOMParser().parseFromString(await response.text(),'text/html')
-            const next=doc.querySelector('[data-subscriptions]')
-            if(!next || signal.aborted || stream.contains(document.activeElement))return
-            for(const selector of ['.archive-intro dl','.subscription-cards','.subscription-pages','.showcase-empty']){
-                const old=page.querySelector(selector),fresh=doc.querySelector(selector)
-                if(!fresh)old?.remove()
-                else if(!old)stream.append(fresh)
-                else if(old.textContent!==fresh.textContent || selector==='.subscription-cards' && old.querySelector('a')?.href!==fresh.querySelector('a')?.href)old.replaceWith(fresh)
+            const fresh=doc.querySelector('.subscription-cards')
+            if(!fresh || requestedPages!==pages || signal.aborted || stream.contains(document.activeElement) || pager.querySelector('[aria-busy]'))return
+            const stats=page.querySelector('.archive-intro dl'),counts=doc.querySelector('.archive-intro dl')
+            if(stats && counts && stats.textContent!==counts.textContent)stats.replaceWith(counts)
+            const cards=[...fresh.children]
+            updateNext(doc.querySelector('.note-pager a')?.href)
+            if(cards.length!==list.children.length || cards.some((card,i)=>
+                link(card)!==link(list.children[i]) || card.textContent!==list.children[i].textContent)){
+                list.replaceChildren(...cards)
+            }
+            if(cards.length)stream.querySelector('.showcase-empty')?.remove()
+            else if(!stream.querySelector('.showcase-empty') && doc.querySelector('.showcase-empty')){
+                pager.before(doc.querySelector('.showcase-empty'))
             }
         }catch{
             // Leave the last readable page intact until the next check.

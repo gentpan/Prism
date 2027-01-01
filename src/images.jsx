@@ -174,6 +174,18 @@ function contentLink(img){
 export function watchImages(page){
     const events=new AbortController()
     const pending=new Map()
+    // Keep a long caption readable even on a narrow gallery thumbnail.
+    const captions=new ResizeObserver(entries=>{
+        const links=new Set(entries.map(({target})=>target.closest('[data-photo-caption]')))
+        requestAnimationFrame(()=>{
+            if(events.signal.aborted)return
+            for(const link of links){
+                if(!link?.isConnected)continue
+                const img=link.querySelector('img'),label=link.querySelector('.photo-caption')
+                if(img && label)link.classList.toggle('caption-below',label.offsetHeight>img.offsetHeight)
+            }
+        })
+    })
     let closeViewer
     const observer=window.IntersectionObserver && new IntersectionObserver(entries=>{
         for(const entry of entries){
@@ -247,6 +259,11 @@ export function watchImages(page){
             if(host.matches(zoomLink)){
                 host.setAttribute('aria-haspopup','dialog')
                 attachCaption(img,host)
+                const label=host.querySelector('.photo-caption')
+                if(label){
+                    captions.observe(img)
+                    captions.observe(label)
+                }
             }
             watch(img,host)
         }
@@ -261,6 +278,7 @@ export function watchImages(page){
     },{signal:events.signal})
     return ()=>{
         events.abort()
+        captions.disconnect()
         observer?.disconnect()
         for(const item of pending.values())item.hide()
         closeViewer?.()

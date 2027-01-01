@@ -9,6 +9,7 @@ add_action( 'init', function () {
             'label' => '旧说说', 'public' => false, 'show_ui' => true, 'show_in_menu' => 'edit.php?post_type=prism_note',
             'rewrite' => false, 'query_var' => false, 'supports' => [ 'editor', 'author', 'thumbnail', 'comments' ],
         ] );
+        add_action( 'save_post_talk', 'prism_note_discussion_configured' );
     }
     register_post_type( 'prism_note', [
         'label' => '说说',
@@ -105,11 +106,16 @@ function prism_notes_query( $limit, $page = 1, $note_id = 0, $keyword = '', $day
 
 // Before the editor supported discussion, core set every note to "closed".
 // Only those unconfigured notes inherit the site's default. Respect later edits.
-add_action( 'save_post_prism_note', function ( $id ) {
+function prism_note_discussion_configured( $id ) {
     if ( ! wp_is_post_autosave( $id ) ) update_post_meta( $id, '_prism_discussion_configured', 1 );
-} );
+}
+add_action( 'save_post_prism_note', 'prism_note_discussion_configured' );
 add_filter( 'comments_open', function ( $open, $id ) {
-    if ( $open || 'prism_note' !== get_post_type( $id ) || get_post_meta( $id, '_prism_discussion_configured', true ) ) return $open;
+    if ( $open ) return $open;
+    $type = get_post_type( $id );
+    // Leave third-party registrations of "talk" and their discussion rules alone.
+    if ( 'prism_note' !== $type && ! ( 'talk' === $type && has_action( 'save_post_talk', 'prism_note_discussion_configured' ) ) ) return $open;
+    if ( get_post_meta( $id, '_prism_discussion_configured', true ) ) return $open;
     return 'open' === get_option( 'default_comment_status' );
 }, 1, 2 );
 
@@ -132,11 +138,32 @@ function prism_note_likes( $id, $voter ) {
     return [ 'likes' => count( $votes ), 'liked' => in_array( $voter, $votes, true ) ];
 }
 
+function prism_comment_timestamp( $comment ) {
+    $gmt = $comment->comment_date_gmt;
+    if ( $gmt && '0000-00-00 00:00:00' !== $gmt ) return strtotime( $gmt . ' UTC' );
+    return ( new DateTimeImmutable( $comment->comment_date, wp_timezone() ) )->getTimestamp();
+}
+
+function prism_comment_age( $timestamp ) {
+    $age = max( 1, time() - $timestamp );
+    if ( $age < MINUTE_IN_SECONDS ) return $age . ' 秒前';
+    if ( $age < HOUR_IN_SECONDS ) return intdiv( $age, MINUTE_IN_SECONDS ) . ' 分钟前';
+    if ( $age < DAY_IN_SECONDS ) return intdiv( $age, HOUR_IN_SECONDS ) . ' 小时前';
+    if ( $age < MONTH_IN_SECONDS ) return intdiv( $age, DAY_IN_SECONDS ) . ' 天前';
+    if ( $age < YEAR_IN_SECONDS ) return intdiv( $age, MONTH_IN_SECONDS ) . ' 个月前';
+    return intdiv( $age, YEAR_IN_SECONDS ) . ' 年前';
+}
+
 function prism_note_comment_row( $comment ) {
     return [
         'id' => (int) $comment->comment_ID,
         'name' => wp_strip_all_tags( get_comment_author( $comment ) ) ?: '访客',
-        'date' => get_comment_date( 'Y.m.d H:i', $comment ),
+        'url' => esc_url_raw( get_comment_author_url( $comment ), [ 'https', 'http' ] ),
+        'avatar' => get_option( 'show_avatars' ) ? get_avatar_url( $comment, [ 'size' => 84, 'default' => 'blank' ] ) : '',
+        'badges' => prism_comment_badges( $comment ),
+        'date' => get_comment_date( 'Y-m-d H:i', $comment ),
+        'datetime' => gmdate( 'c', prism_comment_timestamp( $comment ) ),
+        'source' => prism_comment_source( $comment ),
         'text' => wp_specialchars_decode( wp_strip_all_tags( $comment->comment_content ), ENT_QUOTES ),
     ];
 }
@@ -148,7 +175,7 @@ function prism_note_replies( $id, $offset = 0 ) {
         'orderby' => 'comment_ID', 'order' => 'DESC', 'number' => 11, 'offset' => $offset,
     ] );
     $rows = [];
-    foreach ( array_slice( $comments, 0, 10 ) as $comment ) {
+    foreach ( prism_prime_comment_regions( array_slice( $comments, 0, 10 ) ) as $comment ) {
         $rows[] = prism_note_comment_row( $comment );
     }
     return [ 'rows' => $rows, 'more' => count( $comments ) > 10, 'count' => (int) get_comments_number( $id ) ];
@@ -519,7 +546,7 @@ function prism_comment_identity() {
         <span class="identity-face" aria-hidden="true"><?php echo esc_html( wp_html_excerpt( $name, 1 ) ); ?><?php echo get_avatar( $account->ID, 44, 'blank', '' ); ?></span>
         <div class="identity-info">
             <span>欢迎回来，<strong><?php echo esc_html( $name ); ?></strong></span>
-            <span class="identity-role"><?php echo prism_icon( $admin ? 'security' : 'verified', 15, false, 'line' ); ?><?php echo $admin ? '管理员' : '已登录'; ?></span>
+            <span class="identity-role"><?php echo $admin ? '<span class="comment-badge is-admin" aria-hidden="true"></span>' : prism_icon( 'verified', 15, false, 'line' ); ?><?php echo $admin ? '博主' : '已登录'; ?></span>
         </div>
         <div class="identity-tools"<?php if ( ! $admin ) : ?>
             data-endpoint="<?php echo esc_url( rest_url( 'wp/v2/users/me' ) ); ?>"

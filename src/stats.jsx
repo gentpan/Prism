@@ -258,23 +258,48 @@ function Probe({node,toolbar}){
     </>
 }
 
-// Run once after each full load or completed in-site navigation, even for cached HTML.
-async function recordPageview(renderTraffic){
-    const counter=document.querySelector('.foot-info[data-pageview]')
-    if(!counter?.dataset.pageview)return
+function renderPresence(counter,{online,location}){
+    const count=counter.querySelector('[data-online]')
+    if(!count)return
+    if(Number.isInteger(online)){
+        count.textContent=number(online)
+        count.parentElement.hidden=false
+    }
+    const region=counter.querySelector('[data-location]')
+    region.parentElement.hidden=!location?.label
+    if(!location?.label)return
+    region.textContent=location.label
+    const flag=region.previousElementSibling
+    const src=location.flag
+    if(!src){
+        flag.hidden=true
+        flag.removeAttribute('src')
+        return
+    }
+    if(flag.src===src)return
+    flag.hidden=true
+    flag.onload=()=>{flag.hidden=false}
+    flag.src=src
+}
+
+async function recordPageview(counter,renderTraffic,heartbeat=false){
     try{
         const response=await fetch(counter.dataset.pageview,{
             method:'POST',mode:'same-origin',cache:'no-store',keepalive:true,
-            headers:{'X-Prism-View':'1'},body:new URLSearchParams({traffic:renderTraffic?'1':'0'})
+            headers:{'X-Prism-View':'1'},body:new URLSearchParams(heartbeat?{heartbeat:'1'}:{traffic:renderTraffic?'1':'0'})
         })
         if(!counter.isConnected || !response.ok || response.status===204)return
         const {success,data}=await response.json()
         if(!success || !counter.isConnected)return
+        renderPresence(counter,data)
+        if(heartbeat)return
         const article=document.querySelector('[data-post-views]')
         if(article && data.article!=null)article.textContent=data.article
-        const total=counter.querySelector('.foot-visits b')
+        const total=counter.querySelector('.views-full')
         if(!total || data.total==null)return
         total.textContent=data.total
+        const compact=counter.querySelector('.views-compact')
+        if(compact)compact.textContent=data.total_compact ?? data.total
         const overview=document.querySelector('[data-total-views]')
         if(overview){
             overview.textContent=data.total
@@ -283,6 +308,25 @@ async function recordPageview(renderTraffic){
         if(data.traffic)renderTraffic?.(data.traffic)
     }catch{
         // Keep the server snapshot. Retrying a lost response could double-count this visit.
+    }
+}
+
+function trackVisits(renderTraffic){
+    const counter=document.querySelector('.foot-info[data-pageview]')
+    if(!counter?.dataset.pageview)return
+    recordPageview(counter,renderTraffic)
+    if(!counter.querySelector('[data-online]'))return
+    let last=Date.now()
+    function ping(){
+        if(document.hidden || !counter.isConnected || Date.now()-last<45000)return
+        last=Date.now()
+        recordPageview(counter,null,true)
+    }
+    const timer=setInterval(ping,60000)
+    document.addEventListener('visibilitychange',ping)
+    return ()=>{
+        clearInterval(timer)
+        document.removeEventListener('visibilitychange',ping)
     }
 }
 
@@ -296,8 +340,8 @@ export function initStats(mount){
         renderTraffic=series=>plot.render(<Traffic toolbar={toolbar} series={series}/>)
         renderTraffic(JSON.parse(panel.dataset.traffic))
     }
-    recordPageview(renderTraffic)
-    if(!page)return
+    const stopVisits=trackVisits(renderTraffic)
+    if(!page)return stopVisits
     const publishing=page.querySelector('[data-publishing]')
     if(publishing){
         const years=JSON.parse(publishing.dataset.publishing)
@@ -306,4 +350,5 @@ export function initStats(mount){
     }
     const node=page.querySelector('[data-probe]')
     if(node)mount(node).render(<Probe node={node} toolbar={page.querySelector('[data-refresh]')}/>)
+    return stopVisits
 }

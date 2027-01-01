@@ -8,6 +8,83 @@ import {commentGlass} from './optics'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {toast} from './toast'
 
+// Match prism_comment_age and refresh at the next change, including on cached pages.
+const ageUnits=[[31536000,'年'],[2592000,'个月'],[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']]
+export function CommentTime({date,dateTime,href}){
+    const [age,setAge]=useState(date)
+    useLayoutEffect(()=>{
+        const stamp=Date.parse(dateTime)
+        if(!Number.isFinite(stamp))return
+        let timer
+        function refresh(){
+            const elapsed=Math.max(1,(Date.now()-stamp)/1000)
+            const index=ageUnits.findIndex(([unit])=>elapsed>=unit)
+            const [unit,label]=ageUnits[index]
+            const count=Math.floor(elapsed/unit)
+            setAge(count+' '+label+'前')
+            const next=Math.min((count+1)*unit,ageUnits[index-1]?.[0]??Infinity)
+            timer=setTimeout(refresh,Math.ceil(Math.min(next-elapsed,86400)*1000))
+        }
+        refresh()
+        return ()=>clearTimeout(timer)
+    },[dateTime])
+    const time=<time dateTime={dateTime}>{age}</time>
+    return <GlassTooltip toggleable container={document.body} className="device-hint" content={date}>
+        {href ? <a href={href} aria-label={age+'，'+date}>{time}</a>
+              : <button type="button" aria-label={age+'，'+date}>{time}</button>}
+    </GlassTooltip>
+}
+
+export function CommentBadge({type,title,label}){
+    return <GlassTooltip toggleable container={document.body} className="device-hint" content={title}>
+        <button type="button" aria-label={label}><span className={'comment-badge is-'+type} aria-hidden="true"/></button>
+    </GlassTooltip>
+}
+
+export function DeviceIcons({devices}){
+    return devices.map(([name,icon],i)=>
+        <GlassTooltip key={i} toggleable container={document.body} className="device-hint">
+            <button type="button" data-device={icon} aria-label={name}/>
+        </GlassTooltip>
+    )
+}
+
+export function CommentRegion({url,region,flag,detail}){
+    const [place,setPlace]=useState({region,flag,detail})
+    const slot=useRef(null)
+    useLayoutEffect(()=>{
+        if(!url)return
+        const controller=new AbortController()
+        async function load(){
+            try{
+                const response=await fetch(url,{mode:'same-origin',signal:controller.signal})
+                if(!response.ok)return
+                const data=await response.json()
+                if(typeof data.region==='string')setPlace(data)
+            }catch{/* Region is optional. */}
+        }
+        const target=slot.current.closest('.comment-body,.note-reply')
+        const observer=new IntersectionObserver(entries=>{
+            if(!entries.some(entry=>entry.isIntersecting))return
+            observer.disconnect()
+            load()
+        },{rootMargin:'240px'})
+        observer.observe(target)
+        return ()=>{observer.disconnect();controller.abort()}
+    },[url])
+    if(!place.region)return <span ref={slot} className="comment-region"/>
+    const label=<>
+        <span className="screen-reader-text">IP 属地</span>
+        {place.flag && <img src={place.flag} alt="" width="16" height="16" referrerPolicy="no-referrer" loading="lazy"
+            onError={event=>event.currentTarget.hidden=true}/>}
+        {place.region}
+    </>
+    if(!place.detail)return <span className="comment-region">{label}</span>
+    return <GlassTooltip toggleable container={document.body} className="device-hint" content={place.detail}>
+        <button type="button" className="comment-region" aria-label={'IP 属地：'+place.detail}>{label}</button>
+    </GlassTooltip>
+}
+
 export function locateComment(node){
     if(!node?.isConnected)return
     node.tabIndex=-1
@@ -16,11 +93,12 @@ export function locateComment(node){
 }
 
 function CommentTool({reply=false,author='',onClick}){
-    const label=reply?'回复':'编辑评论'
-    return <GlassTooltip content={label}>
-        <GlassButton {...commentGlass} type="button" className={reply?'open-reply':'open-edit'} onClick={onClick}
-            aria-label={author?label+' '+author:label} aria-haspopup="dialog">
-            {reply?<Reply/>:<Pencil/>}
+    if(reply)return <button type="button" className="open-reply" onClick={onClick}
+        aria-label={author?'回复 '+author:'回复'} aria-haspopup="dialog"><Reply aria-hidden="true"/>回复</button>
+    return <GlassTooltip content="编辑评论">
+        <GlassButton {...commentGlass} type="button" className="open-edit" onClick={onClick}
+            aria-label={author?'编辑评论 '+author:'编辑评论'} aria-haspopup="dialog">
+            <Pencil/>
         </GlassButton>
     </GlassTooltip>
 }
@@ -198,11 +276,40 @@ export function initDiscussion(mount,revealFallback){
     }
     const list=document.querySelector('#comments .discussion')
     if(!list)return
+    // Let the tooltip handle the tap before suppressing the permalink jump.
+    list.addEventListener('click',event=>{
+        if(event.target.closest('.comment-time a') &&
+            (event.pointerType==='touch' || (event.detail && matchMedia('(hover:none)').matches)))event.preventDefault()
+    })
     const root=mount(document.querySelector('.discussion-dialog-root'))
     const drafts=new Map()
     const form=document.querySelector('#respond #commentform')
     const canReply=form?.querySelector('#comment_parent') && form.querySelector('#comment')
     function enhance(container,receipt){
+        for(const link of container.querySelectorAll('.comment-time > a')){
+            const {dateTime}=link.querySelector('time')
+            mount(link.parentElement).render(<CommentTime date={link.title} dateTime={dateTime} href={link.href}/>)
+        }
+        for(const badge of container.querySelectorAll('.comment-badge-slot > .comment-badge')){
+            const type=badge.classList.contains('is-admin')?'admin':'friend'
+            mount(badge.parentElement).render(<CommentBadge type={type} label={badge.getAttribute('aria-label')} title={badge.title}/>)
+        }
+        for(const slot of container.querySelectorAll('.comment-devices')){
+            const devices=[...slot.children].map(button=>[button.getAttribute('aria-label'),button.dataset.device])
+            mount(slot).render(<DeviceIcons devices={devices}/>)
+        }
+        for(const flag of container.querySelectorAll('.comment-region img')){
+            if(flag.complete && !flag.naturalWidth)flag.hidden=true
+            else flag.onerror=()=>flag.hidden=true
+        }
+        for(const slot of container.querySelectorAll('[data-comment-region]')){
+            const url=slot.dataset.commentRegion
+            const detail=slot.querySelector('.comment-region')?.title
+            if(!url && !detail)continue
+            const region=slot.querySelector('.region-name')?.textContent
+            const flag=slot.querySelector('img')?.src
+            mount(slot).render(<CommentRegion url={url} region={region} flag={flag} detail={detail}/>)
+        }
         for(const link of container.querySelectorAll('.in-reply-to > a')){
             const {href,hash,title,textContent}=link
             mount(link.parentElement).render(

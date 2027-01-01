@@ -43,23 +43,19 @@
 .visit-trend svg{width:100%;height:160px;color:var(--blue);border-bottom:1px solid var(--line)}
 
 .subscription-stream{margin-top:var(--space)}
-.subscription-pages,.subscription-cards header{display:flex;align-items:center}
 .subscription-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .subscription-cards article{position:relative;padding:23px 25px}
-.subscription-cards header{font-size:14px;font-weight:540;line-height:1.45;gap:8px}
+.subscription-cards header{display:flex;align-items:center;font-size:14px;font-weight:540;line-height:1.45;gap:8px}
 .subscription-cards header>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 .subscription-cards time{margin-left:auto;white-space:nowrap;color:var(--soft);font-weight:400;font-size:13px}
 .subscription-cards .foot-friend-avatar{width:20px;height:20px}
-.subscription-cards h2{font-size:19px;line-height:1.44;font-weight:610;margin-top:13px;text-wrap:pretty}
+.subscription-cards h2{font-size:17px;line-height:1.44;font-weight:600;margin-top:13px;text-wrap:pretty}
 .subscription-cards a:before{content:"";position:absolute;inset:0}
-.subscription-cards a:after{content:"";display:inline-block;width:15px;height:15px;margin-left:7px;background:currentColor;mask:url('../icons/line/external.svg') center/contain no-repeat}
 .subscription-cards p{font-size:14px;color:var(--soft);line-height:1.72;margin-top:8px;text-wrap:pretty}
-.subscription-pages{justify-content:center;gap:24px;margin:24px 2px 12px;font-size:13px;color:var(--soft)}
-.subscription-pages a{color:var(--ink);font-size:15px;padding:9px}
 @media(max-width:710px){
  .subscription-cards{grid-template-columns:minmax(0,1fr);gap:12px}
  .subscription-cards article{padding:19px 20px}
- .subscription-cards h2{font-size:18px;margin-top:10px}
+ .subscription-cards h2{font-size:16px;margin-top:10px}
 }
 
 .discovery form[role=search]{display:flex;align-items:center;gap:10px;min-width:0;flex:1;max-width:640px}

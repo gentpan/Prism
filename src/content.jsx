@@ -2,7 +2,7 @@ import {enhanceDiscovery} from './discovery'
 import {enhanceShowcase} from './showcase'
 import {Field} from '@ui-sdk/react/field'
 import {createInputController} from '@ui-sdk/react/input'
-import {Folder,UserRound,Mail,Globe,Pencil,X,UserRoundX,IdCard,LogOut,ShieldCheck,BadgeCheck} from 'lucide-react'
+import {Folder,UserRound,Mail,Globe,Pencil,X,UserRoundX,IdCard,LogOut,BadgeCheck} from 'lucide-react'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {LoadingRing} from './loading'
@@ -50,8 +50,8 @@ function RoleLabel({admin,member}){
     return <span className="identity-role" data-glass-host="">
         <GlassLayer surface="liquid" material={admin?'tinted':'clear'} tint={admin ? .88 : .6}
             blur={12} swell={false} pull={false}/>
-        {admin?<ShieldCheck/>:member?<BadgeCheck/>:null}
-        {admin?'管理员':member?'已登录':'访客'}
+        {admin?<span className="comment-badge is-admin" aria-hidden="true"/>:member?<BadgeCheck/>:null}
+        {admin?'博主':member?'已登录':'访客'}
     </span>
 }
 

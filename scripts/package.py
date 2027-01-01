@@ -93,11 +93,23 @@ def php_bundle(out):
         (out / name).write_text(source(name))
 
 
+code_fonts = [f"assets/fonts/OpenMono-{style}.woff2" for style in ("Regular", "Medium", "SemiBold", "Italic")]
+
+flag_dir = root / "assets/flags"
+flag_names = sorted(p.name for p in (flag_dir / "1x1").glob("*.svg"))
+if len(flag_names) != 271 or flag_names != sorted(p.name for p in (flag_dir / "4x3").glob("*.svg")):
+    raise ValueError("incomplete flag sets")
+flags = [f"assets/flags/{ratio}/{name}" for ratio in ("1x1", "4x3") for name in flag_names]
+
+
 def verify(archive):
     """Catch missing runtime resources and accidental inclusion of the source tree."""
     paths = set(archive.namelist())
-    if archive.testzip() or len(paths) != 19:
+    if archive.testzip() or len(paths) != 19 + len(code_fonts) + len(flags):
         raise ValueError("unexpected installation contents")
+    for flag in flags:
+        if archive.read("prism/" + flag) != (root / flag).read_bytes():
+            raise ValueError(f"bad flag: {flag}")
     for name in ("functions.php", "index.php", "header.php", "footer.php", "comments.php",
                  "style.css", "assets/prism.min.js", "assets/admin.min.css", "assets/admin.min.js"):
         archive.getinfo("prism/" + name)
@@ -137,10 +149,10 @@ def package(out):
     (assets / "prism.min.js").write_text(js)
     notices = [root / "LICENSE", root / "node_modules/highlight.js/LICENSE", root / "assets/js/prism.js.LEGAL.txt", *sorted((root / "assets/licenses").glob("*.txt"))]
     (out / "LICENSE").write_text("\n\n".join(f"--- {n.name} ---\n{n.read_text()}" for n in notices))
-    for name in ["screenshot.jpg", "assets/admin.min.js", "assets/fonts/toast-icons.woff2",
+    for name in ["screenshot.jpg", "assets/admin.min.js", "assets/fonts/toast-icons.woff2", *code_fonts, *flags,
                  "assets/asr/server.js", "assets/asr/capture.js",
                  *[f"assets/images/{img}.webp" for img in ("wave", "design", "journal", "photo")]]:
-        (out / name).parent.mkdir(exist_ok=True)
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / name, out / name)
     files = sorted(f for f in out.rglob("*") if f.is_file())
     if any(not f.stat().st_size for f in files):

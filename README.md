@@ -1,6 +1,6 @@
 # 棱镜 · Prism
 
-面向中文个人博客的 WordPress 经典主题。用文章记录长篇内容，用说说分享照片与近况。首页的创作日历汇集最近 30 天的发布记录，读者可以按日期回看。
+面向中文个人博客的 WordPress 经典主题。用文章记录长篇内容，用说说分享照片与近况。首页的热力图展示最近 30 天的发布情况。存档页可按年份查看热力图，也可浏览全部文章、分类和标签。
 
 [下载最新版 prism.zip](https://github.com/gentpan/Prism/releases/latest/download/prism.zip) · [版本记录](https://github.com/gentpan/Prism/releases) · [使用手册](docs/guide.md) · [反馈问题](https://github.com/gentpan/Prism/issues)
 
@@ -20,7 +20,7 @@
 | 模块 | 使用方式 |
 | --- | --- |
 | 首页 | 在列表、卡片、瀑布流和社交流中选择，可混排文章、说说与可选的 X 动态。 |
-| 写作与阅读 | 液态玻璃导航、明暗模式、专注阅读、字体调整与无刷新跳转。 |
+| 写作与阅读 | 液态玻璃导航、明暗模式、引用复制、上下篇导航与无刷新跳转。 |
 | 说说与相册 | 支持纯文字、天气记录、图片网格、点赞和评论。放大图片后可使用键盘、箭头或手机滑动切换。 |
 | 图片处理 | 支持 WebP 的服务器会自动转换新上传的 JPEG 和静态 PNG。直接填写的图片网址保持原样。 |
 | 导航与分类 | 可从[图标目录](docs/icons.md)选择图标，设置分类横幅、页面背景、站点 Logo 和社交链接。 |
@@ -56,7 +56,7 @@ npm run package
 ```
 
 - `npm run build` 只编译开发资源。`npm run package` 重新编译并生成安装包，检查版本号和文件数量。
-- 0.1.2 安装包共 19 个文件。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
+- 0.1.0 安装包包含 23 个运行文件，以及 1∶1、4∶3 两套共 542 个 SVG 国旗文件。页面只加载实际显示的国旗。文章代码使用随包提供的 OpenMono 字体，按实际用到的字重和样式加载。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
 - 升级保留页面已有的模板标识。直接引用主题内部 SVG 或 PHP 文件的自定义代码需要改用主题函数或 WordPress 模板接口。启用内容安全策略的站点需要允许 `img-src` 加载 `data:` 图标。
 - `src/` 存放前端源码，`assets/` 包含编译产物和静态资源，`inc/` 实现主题功能，`page-templates/` 存放页面模板。
 - 发布前同步修改 `style.css`、`package.json`、`package-lock.json` 中的版本号，编译并测试。打包脚本生成 `dist/prism.zip`，压缩包的唯一根目录为 `prism/`。

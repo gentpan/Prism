@@ -17,7 +17,7 @@ import typescript from 'highlight.js/lib/languages/typescript'
 import xml from 'highlight.js/lib/languages/xml'
 import yaml from 'highlight.js/lib/languages/yaml'
 import {useState,useEffect} from 'react'
-import {Check,Copy,ChevronDown} from 'lucide-react'
+import {Check,Copy,ChevronDown,CodeXml,WrapText} from 'lucide-react'
 import {toast} from './toast'
 import {arrangeArticlePhotos} from './article-photos'
 
@@ -53,16 +53,15 @@ function highlight(pre,code,source){
     const result=syntax?hljs.highlight(source,{language:syntax}):hljs.highlightAuto(source)
     if(result.language && (syntax || result.relevance>=2)){
         code.innerHTML=result.value
+        if(syntax==='html')return 'HTML'
         if(hljs.getLanguage(result.language)===hljs.getLanguage('dos'))return 'Batch'
         return hljs.getLanguage(result.language)?.name || result.language
     }
     return ''
 }
 
-function CodeTools({source,language,panel}){
+function CopyText({source,label}){
     const [copied,setCopied]=useState(false)
-    const [expanded,setExpanded]=useState(false)
-    const long=source.trimEnd().split('\n').length>20
     useEffect(()=>{
         if(!copied)return
         const timer=setTimeout(()=>setCopied(false),2000)
@@ -70,23 +69,57 @@ function CodeTools({source,language,panel}){
     },[copied])
     async function copy(){
         try{await navigator.clipboard.writeText(source);setCopied(true)}
-        catch{toast.error('复制失败，请手动选择代码。')}
+        catch{toast.error('复制失败，请手动选择文字。')}
     }
+    const status=copied?'已复制':label
+    return <button type="button" aria-label={status} title={status} onClick={copy} data-copied={copied || undefined}>
+        {copied?<Check aria-hidden="true"/>:<Copy aria-hidden="true"/>}
+        <span aria-live="polite">{copied?'已复制':'复制'}</span>
+    </button>
+}
+
+function CodeTools({source,language,panel}){
+    const [expanded,setExpanded]=useState(false)
+    const [wrapped,setWrapped]=useState(panel.classList.contains('is-wrapped'))
+    const long=source.trimEnd().split(/\n/).length>20
     return <>
-        <span>{language || '代码'}</span>
+        <span><CodeXml aria-hidden="true"/>{language || '代码'}</span>
         {long && <button type="button" aria-expanded={expanded} onClick={()=>{
             panel.classList.toggle('is-expanded',!expanded)
             setExpanded(!expanded)
         }}>{expanded?'收起':'展开全部'}<ChevronDown/></button>}
-        <button type="button" aria-label={copied?'已复制':'复制代码'} title={copied?'已复制':'复制代码'}
-            onClick={copy} data-copied={copied || undefined}>{copied?<Check/>:<Copy/>}</button>
+        <button type="button" aria-pressed={wrapped} aria-label="自动换行" title="自动换行" onClick={()=>{
+            panel.classList.toggle('is-wrapped',!wrapped)
+            setWrapped(!wrapped)
+        }}><WrapText/></button>
+        <CopyText source={source} label="复制代码"/>
     </>
 }
 
 export function enhanceArticle(mount){
     const body=document.querySelector('.single-post .article-body > .prose')
     if(!body)return
+    // Capture rendered paragraphs and line breaks before adding controls or code labels.
+    for(const quote of body.querySelectorAll('blockquote:not(blockquote blockquote)')){
+        const source=quote.innerText.trim()
+        if(!source)continue
+        const tools=document.createElement('span')
+        tools.className='quote-copy'
+        quote.append(tools)
+        mount(tools).render(<CopyText source={source} label="复制引用"/>)
+    }
     arrangeArticlePhotos(body)
+    // Scroll wide tables locally, keeping native table semantics and headers.
+    for(const table of body.querySelectorAll('table')){
+        if(table.parentElement.closest('.wp-block-table,.article-table,td,th,pre'))continue
+        const region=document.createElement('div')
+        region.className='article-table'
+        region.tabIndex=0
+        region.setAttribute('role','region')
+        region.setAttribute('aria-label',table.caption?.textContent.trim() || '表格')
+        table.before(region)
+        region.append(table)
+    }
     // The classic editor also puts a heading and its paragraph on either side of a <br>.
     for(const p of body.querySelectorAll(':scope > p')){
         const bold=p.firstElementChild
@@ -107,6 +140,7 @@ export function enhanceArticle(mount){
         try{language=highlight(pre,code,source)}catch{/* Keep the original text readable. */}
         const panel=document.createElement('div')
         panel.className='article-code'
+        if(language==='HTML' || language==='URL' || matchMedia('(max-width:650px)').matches)panel.classList.add('is-wrapped')
         const tools=document.createElement('div')
         tools.className='article-code-tools'
         pre.before(panel)

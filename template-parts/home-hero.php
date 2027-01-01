@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 $pages = prism_home_pages();
-[ $days, $counts ] = prism_home_activity( $pages['notes'] );
+[ $days, $counts ] = prism_home_activity();
 $note = prism_notes_query( 1 )->posts[0] ?? null;
 $name = $note ? get_the_author_meta( 'display_name', $note->post_author ) : '';
 $name = $name ?: get_bloginfo( 'name' );
@@ -18,11 +18,11 @@ $social = ob_get_clean();
     <div class="ac-intro">
         <div class="ac-byline">
             <h1><?php if ( isset( $pages['about'] ) ) : ?><a href="<?php echo esc_url( $pages['about'] ); ?>"><?php endif; ?>
-                <span class="ac-avatar" aria-hidden="true" data-no-zoom>
-                    <?php echo esc_html( wp_html_excerpt( $name, 1 ) ); ?>
-                    <?php if ( $note ) echo get_avatar( (int) $note->post_author, 64, '', '', [ 'loading' => 'eager', 'extra_attr' => 'referrerpolicy="no-referrer"' ] );
-                    elseif ( has_site_icon() ) echo '<img alt="" src="' . esc_url( get_site_icon_url( 64 ) ) . '">'; ?>
-                </span>
+                <?php if ( $note ) : ?>
+                    <svg class="ac-bird" aria-hidden="true" width="25" height="25" viewBox="0 0 28 28" fill="currentColor">
+                        <path fill-rule="evenodd" d="M1 12q4 2 7 0l4-5a6 6 0 0 1 10 1l5 1-4 3c-.4 8-6 12-14 11l-6 1 4-5q-4-1-6-7Zm18-3.5a1.25 1.25 0 1 0 0 .01ZM7 15q4 4 10-2-6 3-10 2Z"/>
+                    </svg>
+                <?php endif; ?>
                 <span class="ac-name"><?php echo esc_html( $name ); ?></span>
             <?php if ( isset( $pages['about'] ) ) : ?></a><?php endif; ?></h1>
             <?php if ( '' !== $signature ) : ?>
@@ -70,13 +70,12 @@ $social = ob_get_clean();
             </div>
             <div class="ac-grid" role="group" aria-label="创作日历 · 近 30 天">
                 <?php foreach ( $days as $key => $groups ) :
-                    $articles = count( $groups['文章'] );
-                    $notes = count( $groups['说说'] );
-                    $total = $articles + $notes;
-                    $level = $total >= 6 ? 4 : min( 3, $total );
+                    $articles = $groups['文章'];
+                    $notes = $groups['说说'];
+                    $level = min( 4, $articles + $notes );
                     $summary = "{$groups['date']}，文章 {$articles}，说说 {$notes}";
                     ?>
-                    <button type="button" data-day="<?php echo esc_attr( $key ); ?>" data-date="<?php echo esc_attr( $groups['date'] ); ?>" data-level="<?php echo $level; ?>" tabindex="<?php echo $key === array_key_last( $days ) ? '0' : '-1'; ?>" aria-label="<?php echo esc_attr( $summary ); ?>" aria-haspopup="dialog"></button>
+                    <span role="img" data-day="<?php echo esc_attr( $key ); ?>" data-level="<?php echo $level; ?>" aria-label="<?php echo esc_attr( $summary ); ?>"></span>
                 <?php endforeach; ?>
             </div>
         </div>
@@ -87,4 +86,3 @@ $social = ob_get_clean();
         </div>
     </div>
 </section>
-<?php get_template_part( 'template-parts/calendar-popup', null, [ 'days' => $days ] ); ?>

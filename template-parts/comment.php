@@ -1,11 +1,11 @@
 <?php
 // Walker_Comment closes each list item after its nested replies.
 $prism_item = $args['comment'];
-$prism_admin = $prism_item->user_id && user_can( $prism_item->user_id, 'manage_options' );
-$prism_friend = prism_comment_friend( $prism_item->comment_author_url );
 $prism_initial = wp_html_excerpt( get_comment_author( $prism_item ), 1 );
 $prism_parent = $prism_item->comment_parent ? get_comment( $prism_item->comment_parent ) : null;
 $prism_details = apply_filters( 'prism_comment_details', [], $prism_item );
+$prism_source = prism_comment_source( $prism_item );
+$prism_timestamp = prism_comment_timestamp( $prism_item );
 $prism_edit = current_user_can( 'edit_comment', $prism_item->comment_ID );
 $prism_reply = '';
 if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $prism_item ) ) {
@@ -25,24 +25,47 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
             <div class="comment-info">
                 <strong>
                     <?php echo get_comment_author_link( $prism_item ); ?>
-                    <?php if ( $prism_admin ) : ?>
-                        <span class="comment-badge is-admin" role="img" aria-label="管理员" title="管理员"></span>
-                    <?php endif; ?>
-                    <?php if ( $prism_friend ) :
-                        $prism_label = '友链网站 · ' . $prism_friend; ?>
-                        <span class="comment-badge is-friend" role="img" aria-label="<?php echo esc_attr( $prism_label ); ?>" title="<?php echo esc_attr( $prism_label ); ?>"></span>
-                    <?php endif; ?>
+                    <?php foreach ( prism_comment_badges( $prism_item ) as $badge ) : ?>
+                        <span class="comment-badge-slot"><span class="comment-badge is-<?php echo esc_attr( $badge['type'] ); ?>" role="img" aria-label="<?php echo esc_attr( $badge['label'] ); ?>" title="<?php echo esc_attr( $badge['title'] ); ?>"></span></span>
+                    <?php endforeach; ?>
                 </strong>
-                <a class="comment-time" href="<?php echo esc_url( get_comment_link( $prism_item ) ); ?>">
-                    <time datetime="<?php comment_time( 'c' ); ?>"><?php echo esc_html( get_comment_date( 'Y.m.d' ) . ' ' . get_comment_time( 'H:i' ) ); ?></time>
-                </a>
                 <?php foreach ( $prism_details as $prism_label => $prism_value ) :
                     if ( ! is_scalar( $prism_value ) || '' === trim( (string) $prism_value ) ) continue;
                     ?>
                     <span class="comment-detail"><span class="screen-reader-text"><?php echo esc_html( $prism_label ); ?></span><?php echo esc_html( $prism_value ); ?></span>
                 <?php endforeach; ?>
             </div>
+            <?php if ( $prism_source ) : ?>
+                <span class="comment-source">
+                    <?php $devices = array_filter( [ $prism_source['browser'] ?? null, $prism_source['system'] ?? null ] );
+                    if ( $devices ) : ?>
+                        <span class="comment-devices">
+                            <?php foreach ( $devices as [ $name, $icon ] ) : ?>
+                                <button type="button" data-device="<?php echo esc_attr( $icon ); ?>" aria-label="<?php echo esc_attr( $name ); ?>" title="<?php echo esc_attr( $name ); ?>"></button>
+                            <?php endforeach; ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ( isset( $prism_source['lookup'] ) ) : ?>
+                        <span data-comment-region="<?php echo esc_url( $prism_source['lookup'] ); ?>"></span>
+                    <?php elseif ( isset( $prism_source['region'] ) ) : ?>
+                        <span data-comment-region="">
+                            <span class="comment-region" title="<?php echo esc_attr( $prism_source['detail'] ); ?>">
+                                <span class="screen-reader-text">IP 属地</span>
+                                <?php if ( isset( $prism_source['flag'] ) ) : ?>
+                                    <img src="<?php echo esc_url( $prism_source['flag'] ); ?>" width="16" height="16" alt="" referrerpolicy="no-referrer" loading="lazy">
+                                <?php endif; ?>
+                                <span class="region-name"><?php echo esc_html( $prism_source['region'] ); ?></span>
+                            </span>
+                        </span>
+                    <?php endif; ?>
+                </span>
+            <?php endif; ?>
         </header>
+        <span class="comment-time">
+            <a href="<?php echo esc_url( get_comment_link( $prism_item ) ); ?>" title="<?php echo esc_attr( get_comment_date( 'Y-m-d H:i', $prism_item ) ); ?>">
+                <time datetime="<?php echo esc_attr( gmdate( 'c', $prism_timestamp ) ); ?>"><?php echo esc_html( prism_comment_age( $prism_timestamp ) ); ?></time>
+            </a>
+        </span>
         <div class="comment-content">
             <?php if ( '0' === $prism_item->comment_approved ) : ?><p class="awaiting">你的评论正在等待审核。</p><?php endif; ?>
             <?php if ( $prism_parent && '1' === $prism_parent->comment_approved && $prism_parent->comment_post_ID === $prism_item->comment_post_ID ) : ?>

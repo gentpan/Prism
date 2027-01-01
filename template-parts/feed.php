@@ -16,4 +16,3 @@
     }
     ?>
 </div>
-<?php prism_pagination(); ?>

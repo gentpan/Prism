@@ -1,8 +1,7 @@
 (() => {
     const panel = document.getElementById('prism-logo')
     if (!panel) return
-    const {logo_display: display, logo_mode: mode, logo_url: url, logo_id: id, logo_user: user} = panel.closest('form').elements
-    const sources = mode[0].closest('fieldset')
+    const {logo_mode: mode, logo_url: url, logo_id: id, logo_user: user} = panel.closest('form').elements
     const title = panel.querySelector('.logo-preview span')
     const preview = panel.querySelector('img')
     const wave = panel.querySelector('svg')
@@ -10,11 +9,10 @@
     let timer
     function update() {
         clearTimeout(timer)
-        const titleOnly = display.value === 'title'
-        title.hidden = display.value === 'logo'
-        sources.hidden = sources.disabled = titleOnly
+        const titleOnly = mode.value === 'title'
+        title.hidden = !titleOnly
         for (const group of panel.querySelectorAll('[data-source]')) {
-            group.hidden = titleOnly || group.dataset.source !== mode.value
+            group.hidden = group.dataset.source !== mode.value
             for (const input of group.querySelectorAll('input,select')) input.disabled = group.hidden
         }
         url.required = !url.disabled
@@ -37,7 +35,7 @@
         wave.removeAttribute('hidden')
         warning.hidden = false
     }
-    for (const radio of [...display, ...mode]) radio.onchange = update
+    for (const radio of mode) radio.onchange = update
     user.onchange = update
     url.oninput = () => {
         id.value = '0'

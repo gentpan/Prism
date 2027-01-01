@@ -39,10 +39,10 @@ get_header();
                 }
                 ?>
             </div>
-            <?php prism_pagination(); ?>
         <?php else : ?>
             <?php get_template_part( 'template-parts/feed' ); ?>
         <?php endif; ?>
     </div>
+    <?php prism_pagination(); ?>
 </main>
 <?php get_footer(); ?>

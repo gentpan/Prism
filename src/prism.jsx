@@ -3,10 +3,10 @@ import {createPortal} from 'react-dom'
 import {enhanceArticle} from './article'
 import {articleLinks,categoryLabel,enhanceContent} from './content'
 import {Dictation,supportsDictation} from './dictation'
-import {ReadingTools,ReadingTrigger,toggleNight,useNight} from './reading'
+import {ReadingTools,toggleNight,useNight} from './reading'
 import {createRoot} from 'react-dom/client'
-import {useLayoutEffect,useRef,useState} from 'react'
-import {House, Archive, Camera, UserRound, BookOpen, Link2, ArrowUp, Sun, Moon, Rss, Check, Send, ChevronLeft, ChevronRight, LayoutGrid, List} from 'lucide-react'
+import {useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
+import {House, Archive, Camera, UserRound, BookOpen, ArrowUp, Sun, Moon, Rss, Check, Send, LayoutGrid, List} from 'lucide-react'
 import {CommentSubmit,sendForm} from './comment-submit'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {toast} from './toast'
@@ -16,13 +16,12 @@ import {GlassLayer} from './glass/glass-layer'
 import {initNotes} from './notes'
 import {initStats} from './stats'
 import {initDiscussion} from './discussion'
-import {HeaderNavigation} from './header-navigation'
+import {HeaderNavigation,visibleLinks} from './header-navigation'
 import {startNavigation} from './navigation'
 import {roundGlass,commentGlass} from './optics'
 import {watchImages} from './images'
 import {flushSync} from 'react-dom'
 import {GlassButton} from './glass/glass-button'
-import {GlassButtonGroup,GlassButtonGroupItem,GlassButtonGroupSeparator} from './glass/glass-button-group'
 import {GlassTabs} from './glass/glass-tabs'
 
 const $ = selector=>document.querySelector(selector)
@@ -50,18 +49,16 @@ async function copyPage(event){
     const button=event.currentTarget
     if(button.dataset.copied)return
     try {
-        await navigator.clipboard.writeText($('.post-tools')?.dataset.permalink || location.href)
+        await navigator.clipboard.writeText(button.closest('.credit-source').querySelector('a').href)
         if(!button.isConnected)return
-        if(button.closest('.credit-source')){
-            button.dataset.copied='true'
-            button.removeAttribute('title')
-            button.setAttribute('aria-label','复制成功')
-            setTimeout(()=>{
-                delete button.dataset.copied
-                button.title='复制链接'
-                button.setAttribute('aria-label','复制文章链接')
-            },2000)
-        }
+        button.dataset.copied='true'
+        button.removeAttribute('title')
+        button.setAttribute('aria-label','复制成功')
+        setTimeout(()=>{
+            delete button.dataset.copied
+            button.title='复制链接'
+            button.setAttribute('aria-label','复制文章链接')
+        },2000)
         toast.success('复制成功',{description:document.title})
     } catch {
         toast.error('无法复制链接',{description:'请从浏览器地址栏手动复制。'})
@@ -82,15 +79,16 @@ const footer=$('.footer-tools')
 const footerRoot=createRoot(footer)
 createRoot($('.back-to-top')).render(<BackToTop/>)
 
-function FeedButton({feed}){
+function FeedButton({feed,menu=false}){
     const [hover,setHover]=useState(false)
     const [copied,setCopied]=useState(false)
     const timer=useRef()
     useLayoutEffect(()=>()=>clearTimeout(timer.current),[])
-    async function copyFeed(){
+    async function copyFeed(event){
+        const button=event.currentTarget
         try{
             await navigator.clipboard.writeText(feed)
-            if(!footer.isConnected)return
+            if(!button.isConnected)return
             setCopied(true)
             clearTimeout(timer.current)
             timer.current=setTimeout(()=>setCopied(false),2200)
@@ -99,6 +97,9 @@ function FeedButton({feed}){
             toast.error('请手动复制 RSS 地址',{description:feed})
         }
     }
+    if(menu)return <button type="button" onClick={copyFeed} aria-live="polite">
+        {copied?<Check/>:<Rss/>}{copied?'RSS 地址已复制':'复制 RSS 地址'}
+    </button>
     return <GlassTooltip pinned={copied}>
         <GlassButton {...(!copied && !hover && roundGlass)} material={copied||hover?'tinted':'clear'} className="tool feed-copy" data-copied={copied}
             data-hover={hover} onPointerEnter={e=>setHover(e.pointerType==='mouse')} onPointerLeave={()=>setHover(false)}
@@ -111,7 +112,7 @@ function BackToTop(){
     const night=useNight()
     const [show,setShow]=useState(false)
     useLayoutEffect(()=>{
-        const onScroll=()=>setShow(window.scrollY>150)
+        const onScroll=()=>setShow(window.scrollY>150 && !document.body.classList.contains('single-post'))
         function syncViewport(){
             if(narrow.matches){
                 window.removeEventListener('scroll',onScroll)
@@ -122,8 +123,10 @@ function BackToTop(){
             }
         }
         syncViewport()
+        document.addEventListener('prism:loaded',syncViewport)
         narrow.addEventListener('change',syncViewport)
         return ()=>{
+            document.removeEventListener('prism:loaded',syncViewport)
             narrow.removeEventListener('change',syncViewport)
             window.removeEventListener('scroll',onScroll)
         }
@@ -135,7 +138,12 @@ function BackToTop(){
     </GlassTooltip>
 }
 
+function subscribeNarrow(notify){
+    narrow.addEventListener('change',notify)
+    return ()=>narrow.removeEventListener('change',notify)
+}
 function FooterTools({feed,socials,onNightChange}){
+    const mobile=useSyncExternalStore(subscribeNarrow,()=>narrow.matches)
     const night=useNight()
     const lastNight=useRef(night)
     useLayoutEffect(()=>{
@@ -143,6 +151,7 @@ function FooterTools({feed,socials,onNightChange}){
         lastNight.current=night
         onNightChange(night)
     },[night])
+    if(mobile && !socials.length)return null
     const modeLabel = night?'浅色模式':'深色模式'
     return <>
         <div className="footer-buttons">
@@ -153,10 +162,12 @@ function FooterTools({feed,socials,onNightChange}){
                     </a>
                 </GlassButton>
             </GlassTooltip>)}
-            <GlassTooltip><GlassButton {...roundGlass} className="tool" aria-label={modeLabel} onClick={toggleNight}>
-                {night?<Sun/>:<Moon/>}
-            </GlassButton></GlassTooltip>
-            <FeedButton feed={feed}/>
+            {!mobile && <>
+                <GlassTooltip><GlassButton {...roundGlass} className="tool" aria-label={modeLabel} onClick={toggleNight}>
+                    {night?<Sun/>:<Moon/>}
+                </GlassButton></GlassTooltip>
+                <FeedButton feed={feed}/>
+            </>}
         </div>
     </>
 }
@@ -202,10 +213,72 @@ function layoutWaterfall(){
     return ()=>observer.disconnect()
 }
 
+function RelatedRefresh({onShuffle}){
+    const [busy,setBusy]=useState(false)
+    useLayoutEffect(()=>{
+        if(!busy)return
+        const timer=setTimeout(()=>{
+            onShuffle()
+            setBusy(false)
+        },500)
+        return ()=>clearTimeout(timer)
+    },[busy,onShuffle])
+    return <GlassButton {...commentGlass} surface="liquid" size="sm" tempo="quick" className="tool related-refresh"
+        aria-label="换一批相关文章" aria-busy={busy} aria-disabled={busy} onClick={()=>setBusy(true)}>
+        {busy?<LoadingRing begin="-0.45s"/>:<span className="refresh-icon" aria-hidden="true"/>}
+    </GlassButton>
+}
+
+// The end cards snap to the scroll limits, the optional middle card to the center.
+function watchRelatedPosts(mount){
+    const row=document.querySelector('.post-continue .post-related')
+    if(!row || row.childElementCount<2)return
+    const cards=Array.from(row.children)
+    const refresh=row.previousElementSibling.querySelector('.related-action')
+    for(const card of cards.slice(3))card.remove()
+    const dots=document.createElement('span')
+    dots.className='related-dots'
+    dots.setAttribute('aria-hidden','true')
+    for(const card of row.children)dots.append(document.createElement('i'))
+    row.previousElementSibling.insertBefore(dots,refresh)
+    let current
+    function update(){
+        const range=row.scrollWidth-row.clientWidth
+        const progress=range>0?Math.min(1,Math.abs(row.scrollLeft)/range):0
+        const next=dots.children[Math.round(progress*(dots.childElementCount-1))]
+        if(next===current)return
+        current?.classList.remove('is-current')
+        next.classList.add('is-current')
+        current=next
+    }
+    function shuffle(){
+        // Rotate by the number of fresh cards available, up to a full row.
+        cards.push(...cards.splice(0,Math.min(3,cards.length-3)))
+        const batch=cards.slice(0,3)
+        for(const card of batch)card.hidden=false
+        row.replaceChildren(...batch)
+        row.scrollLeft=0
+        update()
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            row.animate([{opacity:.5},{opacity:1}],{duration:220,easing:'ease-out'})
+        }
+    }
+    if(refresh)mount(refresh).render(<RelatedRefresh onShuffle={shuffle}/>)
+    update()
+    const resize=new ResizeObserver(update)
+    resize.observe(row)
+    row.addEventListener('scroll',update,{passive:true})
+    return ()=>{
+        resize.disconnect()
+        row.removeEventListener('scroll',update)
+        dots.remove()
+    }
+}
+
 function initPage(source=document){
-    document.querySelectorAll(':is(.ac-avatar,.profile-photo,.identity-face,.comment-portrait) img').forEach(revealFallback)
+    document.querySelectorAll(':is(.profile-photo,.identity-face,.comment-portrait) img').forEach(revealFallback)
     const roots=[]
-    let stopNotes
+    let stopNotes,stopVisits
     function mount(element){
         const widget=createRoot(element)
         roots.push(widget)
@@ -214,7 +287,7 @@ function initPage(source=document){
     flushSync(()=>{
         renderPage(mount,source)
         stopNotes=initNotes(mount)
-        initStats(mount)
+        stopVisits=initStats(mount)
         // Add glass to the server-rendered page links without moving focus or replacing anchors.
         for(const track of document.querySelectorAll('.prism-pages .page-track')){
             const current=track.querySelector('.current')
@@ -232,13 +305,16 @@ function initPage(source=document){
     const stopArticle=enhanceArticle(mount)
     const stopImages=watchImages($('#prism-content'))
     const stopLinks=articleLinks()
+    const stopRelated=watchRelatedPosts(mount)
     const stopWaterfall=layoutWaterfall()
     const stopFriends=layoutFooterFriends()
-    const stopSubscriptions=watchSubscriptions()
+    const stopSubscriptions=watchSubscriptions(mount)
     return ()=>{
         stopNotes?.()
+        stopVisits?.()
         stopArticle?.()
         stopLinks?.()
+        stopRelated?.()
         stopWaterfall?.()
         stopFriends?.()
         stopSubscriptions?.()
@@ -254,12 +330,12 @@ function renderPage(mount,source){
         const label = a.textContent.trim()
         const img = a.querySelector('img.prism-icon')
         const size = Number(img?.getAttribute('width')) || 24
-        const Icon = /首页|home/i.test(label)?House:/归档|archive/i.test(label)?Archive:/摄影|器材|photo/i.test(label)?Camera:/关于|about/i.test(label)?UserRound:BookOpen
+        const Icon = /首页|home/i.test(label)?House:/归档|存档|archive/i.test(label)?Archive:/订阅|rss/i.test(label)?Rss:/摄影|器材|photo/i.test(label)?Camera:/关于|about/i.test(label)?UserRound:BookOpen
         const active = a.getAttribute('aria-current')==='page' || a.href===location.href
         const artwork = img && <img src={img.src} alt="" width={size} height={size} draggable={false} className="prism-icon"
             style={{'--menu-size':size+'px','--menu-filter':img.style.getPropertyValue('--menu-filter'),'--menu-night':img.style.getPropertyValue('--menu-night')}}/>
         return {
-            value:String(i),label,artwork,size,active,icon:artwork || <Icon strokeWidth={1.8} fill={active?'currentColor':'none'}/>,
+            value:String(i),label,artwork,size,active,motion:img?.dataset.menuMotion,icon:artwork || <Icon strokeWidth={1.8} fill={active?'currentColor':'none'}/>,
             url:a.href,target:a.target||undefined,rel:a.rel||undefined
         }
     })
@@ -267,7 +343,7 @@ function renderPage(mount,source){
     const categories=[...categoryLinks].filter(a=>!links.some(link=>link.url===a.href)).map(a=>({
         url:a.href,label:categoryLabel(a),active:a.hasAttribute('aria-current')
     }))
-    const tabs = links.slice(0,categories.length?4:5)
+    const tabs = links.slice(0,visibleLinks)
     const largest = Math.max(28,...tabs.map(tab=>tab.size))
     $('.site-header').style.setProperty('--bar-base', (largest+34)+'px')
     $('.primary').style.setProperty('--menu-slot', largest+'px')
@@ -383,22 +459,32 @@ function renderPage(mount,source){
     }
     const randomLink = source.querySelector('.random-link').href
     if(source===document)actions.replaceChildren()
-    const search={endpoint:fallback.dataset.search,action:searchAction,query}
+    const search={endpoint:fallback.dataset.search,latest:fallback.dataset.latest,action:searchAction,query,
+        topics:[...categoryLinks].map(a=>({url:a.href,label:a.textContent.trim()}))}
+    const article=$('.single-post .reader .prose:not(:has(.post-password-form))')
+    const tools = source.querySelector('.footer-tools')
+    const feed = tools.querySelector('.feed-address').value
     function renderNav(){
-        navRoot.render(<HeaderNavigation key={String(root.hasAttribute('data-night'))}
-            {...{links,categories,actions,randomLink,search,narrow}}/>)
+        const night=root.hasAttribute('data-night')
+        navRoot.render(<>
+            {article && createPortal(<ReadingTools key={location.href}/>,actions)}
+            <HeaderNavigation key={String(night)} mobileTools={<>
+                <button type="button" onClick={toggleNight} aria-pressed={night}>
+                    {night?<Sun/>:<Moon/>}主题切换
+                </button>
+                <FeedButton feed={feed} menu/>
+            </>}
+                {...{links,categories,actions,randomLink,search,narrow,article}}/>
+        </>)
     }
     renderNav()
 
-    const tools = source.querySelector('.footer-tools')
-    const feed = tools.querySelector('.feed-address').value
     const socials=[...tools.querySelectorAll('.social-link')].map(link=>({
         name:link.getAttribute('aria-label'),url:link.href,icon:link.firstElementChild
     }))
     footerRoot.render(<FooterTools {...{feed,socials}} onNightChange={night=>{
         renderNav()
         viewRoot?.render(<Views key={String(night)}/>)
-        renderTools()
     }}/>)
     const switcher=$('.view')
     root.dataset.articleView=$('.home-feed')?.dataset.feed || read('view') || 'list'
@@ -423,37 +509,6 @@ function renderPage(mount,source){
         copyButton.hidden=false
         copyButton.onclick=copyPage
     }
-    const postTools=$('.post-tools')
-    const previous=postTools?.querySelector('[rel=prev]')
-    const next=postTools?.querySelector('[rel=next]')
-    const postRoot=postTools && mount(postTools)
-    function Adjacent({link,label,icon}){
-        const [compact,setCompact]=useState(narrow.matches)
-        useLayoutEffect(()=>{
-            const resize=()=>setCompact(narrow.matches)
-            narrow.addEventListener('change',resize)
-            return ()=>narrow.removeEventListener('change',resize)
-        },[])
-        const title=link?.querySelector('span')?.textContent.trim()
-        if(!link)return <GlassButtonGroupItem disabled aria-label={label}>{icon}</GlassButtonGroupItem>
-        return <GlassTooltip anchor={postTools} side={compact?'top':'left'} className="post-preview"
-            content={<><span className="direction">{label}</span><span className="destination">{title}</span></>}>
-            <GlassButtonGroupItem asChild aria-label={title?`${label}，${title}`:label}>
-                <a href={link.href} rel={link.rel}>{icon}</a>
-            </GlassButtonGroupItem>
-        </GlassTooltip>
-    }
-    function renderTools(){
-        postRoot?.render(<ReadingTools><GlassButtonGroup size="lg" aria-label="文章操作">
-            <Adjacent link={previous} label="上一篇" icon={<ChevronLeft/>}/>
-            <GlassButtonGroupSeparator/>
-            {!copyButton && <GlassTooltip><GlassButtonGroupItem aria-label="复制文章链接" onClick={copyPage}><Link2/></GlassButtonGroupItem></GlassTooltip>}
-            <ReadingTrigger/>
-            <GlassButtonGroupSeparator/>
-            <Adjacent link={next} label="下一篇" icon={<ChevronRight/>}/>
-        </GlassButtonGroup></ReadingTools>)
-    }
-    renderTools()
 }
 
 startNavigation(initPage)
