@@ -2,23 +2,22 @@
 [data-night] :where(.ac-hero,.ac-popup){--tile:#1c1c1e;--faint:#303635;--mint:#0b5948;--jade:#0b8c69;--pine:#36c58f;--deep:#91efc1}
 .ac-hero{margin-top:22px;align-items:stretch;line-height:1.5}
 .ac-intro,.ac-board{min-width:0;display:flex;flex-direction:column;justify-content:center}
-.ac-social,.ac-social .social-link,.ac-cal-top,.ac-legend,.ac-period,.ac-tally,.ac-popup header{display:flex;align-items:center}
-.ac-note p{font-size:16px;font-weight:400;margin:0;line-height:1.75;overflow-wrap:anywhere;text-wrap:balance}
-.ac-social{flex-wrap:wrap}
+.ac-social,.ac-social .social-link,.ac-cal-top,.ac-legend,.ac-tally,.ac-popup header{display:flex;align-items:center}
+.ac-note p{font-size:16px;font-weight:400;margin:0;line-height:1.75;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;max-height:2lh;overflow:hidden}
+.ac-social{flex:none}
 .ac-social .social-link{justify-content:center;color:var(--ink);position:relative}
-.ac-social .prism-social-mark{color:var(--social-ink);background:var(--social-bg)}
-.ac-social .prism-social-mark :is(img,svg){width:var(--social-size);height:var(--social-size)}
+.ac-social .prism-social-mark{--hero-size:min(20px,var(--social-size));font-size:var(--hero-size);color:var(--social-ink);background:var(--social-bg)}
+.ac-social .prism-social-mark :is(img,svg){width:var(--hero-size);height:var(--hero-size)}
 .ac-social .prism-icon{filter:var(--social-filter)}
 .ac-social .social-link:is(:focus-visible,:hover)::before{content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);background:var(--ink);color:var(--paper);font-size:12px;padding:4px 8px;white-space:nowrap;z-index:2}
-[data-night] .ac-social .prism-social-mark{color:var(--social-night)}
+[data-night] .ac-social .prism-social-mark{--hero-size:min(20px,var(--social-size));font-size:var(--hero-size);color:var(--social-night)}
 [data-night] .ac-social .prism-icon{filter:var(--social-night-filter)}
 [data-night] :is(.ac-calendar,.ac-note) img{filter:invert(1)}
 :is(.ac-hero,.ac-popup) a:hover{color:var(--blue)}
 :is(.ac-hero,.ac-popup) :is(a,button):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.ac-cal-top,.ac-period,.ac-tally,.ac-popup header{justify-content:space-between;gap:8px}
+.ac-cal-top,.ac-tally,.ac-popup header{justify-content:space-between;gap:8px}
 .ac-cal-top h2,.ac-cal-top h2 a{display:flex;align-items:center;gap:8px;font-weight:520;font-size:14px}
-.ac-legend,.ac-period{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
-.ac-legend{gap:4px}
+.ac-legend{gap:4px;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
 .ac-legend i{width:9px;aspect-ratio:1}
 .ac-legend i:first-child{margin-left:3px}
 .ac-legend i:last-child{margin-right:3px}
@@ -47,51 +46,41 @@ body:has(.ac-hero) .home-feed{padding-bottom:34px}
     :is(.ac-social a,.ac-popup button){border-radius:15px}
     .ac-popup{border-radius:24px}
 }
-.ac-break{display:none}
-@media(min-width:900px){.ac-hero .ac-break{display:initial}}
 @media(max-width:370px){
     .ac-board .ac-tally{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:3px}
     .ac-board .ac-tally>span:first-child{grid-column:1/-1}
 }
-/* Compact photo, note and calendar on a single surface. */
+/* Keep the calendar stable as the latest note changes. */
 .ac-blend{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:24px;padding:24px;background:var(--tile);border:1px solid var(--line)}
-.ac-blend:has(.ac-cover){grid-template-columns:148px minmax(0,1fr) 318px}
-.ac-cover{display:block;position:relative;overflow:clip}
-.ac-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% center}
-.ac-blend .ac-intro{gap:10px;justify-content:space-between}
-.ac-byline{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
-.ac-byline h1{overflow-wrap:anywhere;font-size:19px;font-weight:540;line-height:1.35}
-.ac-byline>a{color:var(--soft);font-size:12px}
-.ac-blend .ac-social{gap:6px;margin:-2px 0 -5px -6px}
-.ac-blend .ac-social a{border:0;background:none;min-width:31px;min-height:31px}
+.ac-blend .ac-intro{gap:8px;align-items:flex-start}
+.ac-byline{display:flex;align-items:center;gap:14px;max-width:100%}
+.ac-byline h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px;font-weight:540;line-height:1.45}
+.ac-note{width:100%}
+.ac-time{color:var(--soft);font-size:13px;line-height:1.5}
+.ac-blend .ac-social{gap:4px}
+.ac-blend .ac-social a{border:0;background:none;min-width:32px;min-height:32px}
 .ac-blend .ac-social a:hover{background:var(--wash)}
 .ac-blend .ac-board{border-left:1px solid var(--line);padding-left:24px}
-.ac-blend .ac-board .ac-tally{margin-top:8px}
-.ac-blend .ac-period a{color:var(--soft)}
-.ac-blend .ac-period a:hover{color:var(--blue)}
+.ac-blend .ac-board .ac-tally{margin-top:4px}
 @supports(corner-shape:superellipse(2)){
-    .ac-blend,.ac-cover{border-radius:32px;corner-shape:superellipse(2)}
-    .ac-cover{border-radius:20px}
+    .ac-blend{border-radius:32px;corner-shape:superellipse(2)}
 }
 @media(max-width:920px){
-    .ac-blend:has(.ac-cover){grid-template-columns:110px minmax(0,1fr) 284px;gap:16px;padding:20px}
+    .ac-blend{grid-template-columns:minmax(0,1fr) 284px;gap:16px;padding:20px}
     .ac-blend .ac-board{padding-left:16px}
 }
 @media(max-width:760px){
-    .ac-blend,.ac-blend:has(.ac-cover){grid-template-columns:minmax(0,1fr);padding:18px;gap:16px}
-    .ac-blend:has(.ac-cover){grid-template-columns:min(25%,118px) minmax(0,1fr)}
-    .ac-blend .ac-board{grid-column:1/-1;border-left:0;padding:14px 0 0;border-top:1px solid var(--line)}
+    .ac-blend{grid-template-columns:minmax(0,1fr);padding:18px;gap:16px}
+    .ac-blend .ac-board{border-left:0;padding:14px 0 0;border-top:1px solid var(--line)}
     .ac-blend .ac-intro{gap:7px}
-    .ac-byline{gap:4px 8px}
+    .ac-byline{gap:10px}
     .ac-byline h1{font-size:17px}
     .ac-note p{font-size:15px;line-height:1.65}
     .ac-board{width:100%;max-width:520px;justify-self:center;align-self:center}
-    .ac-blend .ac-cover{max-height:164px}
 }
 @media(min-width:520px) and (max-width:760px){
     .ac-hero .ac-board .ac-grid{grid-template-columns:repeat(30,minmax(0,1fr))}
 }
 @media(max-width:370px){
-    .ac-blend .ac-byline>a{font-size:11px}
-    .ac-blend:has(.ac-cover){gap:12px;padding:14px}
+    .ac-blend{gap:12px;padding:14px}
 }

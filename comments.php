@@ -33,7 +33,7 @@ $asr = prism_asr_attributes();
         'title_reply_after'    => '</h2>',
         'cancel_reply_link'    => '取消回复',
         'logged_in_as'         => prism_comment_identity(),
-        'comment_notes_before' => '<div class="visitor-identity"></div>',
+        'comment_notes_before' => '<div class="visitor-identity" data-comment-cookies="' . prism_comment_cookie_config() . '"></div>',
         'comment_field'        => '<p class="comment-form-comment"><label class="screen-reader-text" for="comment">评论内容（必填）</label><textarea id="comment" name="comment" rows="5" maxlength="65525" placeholder="写下你的想法……" required></textarea></p>',
         'label_submit'         => '提交评论',
         'submit_button'        => '<span class="comment-action prism-ui"' . $asr . '><button name="%1$s" type="submit" id="%2$s" class="%3$s" value="%4$s">%4$s</button></span>',

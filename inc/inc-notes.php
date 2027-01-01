@@ -17,18 +17,17 @@ add_action( 'init', function () {
     ] );
 } );
 
-function prism_note_photo( $note, $hero = false ) {
+function prism_note_photo( $note ) {
     $attrs = [ 'data-no-zoom' => 'true', 'decoding' => 'async' ];
-    if ( $hero ) $attrs += [ 'fetchpriority' => 'high', 'loading' => false ];
-    $photo = get_the_post_thumbnail( $note, $hero ? 'medium' : 'medium_large', $attrs );
+    $photo = get_the_post_thumbnail( $note, 'medium_large', $attrs );
     if ( $photo ) return $photo;
 
     $html = new WP_HTML_Tag_Processor( $note->post_content );
     while ( $html->next_tag( 'img' ) ) {
         $src = esc_url( (string) $html->get_attribute( 'src' ), [ 'http', 'https' ] );
         if ( ! $src ) continue;
-        return sprintf( '<img %s data-no-zoom src="%s" alt="%s">',
-            $hero ? 'fetchpriority="high"' : 'loading="lazy"', $src, esc_attr( (string) $html->get_attribute( 'alt' ) )
+        return sprintf( '<img loading="lazy" data-no-zoom src="%s" alt="%s">',
+            $src, esc_attr( (string) $html->get_attribute( 'alt' ) )
         );
     }
     return '';
@@ -46,12 +45,30 @@ add_filter( 'the_title', function ( $title, $id ) {
     return $title;
 }, 10, 2 );
 
-function prism_notes_query( $limit, $page = 1, $note_id = 0 ) {
-    return new WP_Query( [
+// Index complete hashtags on save, separately from article tags. Editing a
+// note in wp-admin also removes terms that no longer appear in the text.
+add_action( 'save_post_prism_note', static function ( $id, $post ) {
+    if ( wp_is_post_autosave( $id ) || wp_is_post_revision( $id ) ) return;
+    $text = preg_replace( '~<(pre|code|a|script|style)\b[^>]*>.*?</\1>~is', ' ', $post->post_content );
+    $text = wp_strip_all_tags( preg_replace( '~<[^>]+>~', ' ', $text ) );
+    preg_match_all( '~(?<![a-zA-Z0-9_/#＃])[#＃]([\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*)~u', $text, $matches );
+    $keywords = array_unique( $matches[1] );
+    $previous = get_post_meta( $id, '_prism_note_keyword' );
+    foreach ( array_diff( $previous, $keywords ) as $word ) delete_post_meta( $id, '_prism_note_keyword', $word );
+    foreach ( array_diff( $keywords, $previous ) as $word ) add_post_meta( $id, '_prism_note_keyword', $word );
+}, 10, 2 );
+
+function prism_notes_query( $limit, $page = 1, $note_id = 0, $keyword = '' ) {
+    $args = [
         'post_type' => 'prism_note', 'post_status' => 'publish', 'p' => $note_id, 'has_password' => false,
         'posts_per_page' => $limit, 'paged' => $page, 'no_found_rows' => 1 === $limit,
         'orderby' => [ 'date' => 'DESC', 'ID' => 'DESC' ],
-    ] );
+    ];
+    if ( '' !== $keyword ) {
+        $args['meta_key'] = '_prism_note_keyword';
+        $args['meta_value'] = $keyword;
+    }
+    return new WP_Query( $args );
 }
 
 // Before the editor supported discussion, core set every note to "closed".

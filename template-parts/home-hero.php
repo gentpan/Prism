@@ -1,40 +1,39 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 $pages = prism_home_pages();
-[ $days, $counts, $start, $today ] = prism_home_activity( $pages['notes'] );
+[ $days, $counts ] = prism_home_activity( $pages['notes'] );
 $note = prism_notes_query( 1 )->posts[0] ?? null;
 $name = $note ? get_the_author_meta( 'display_name', $note->post_author ) : '';
-$photo = $note ? prism_note_photo( $note, true ) : '';
+$published = $note ? get_post_timestamp( $note ) : 0;
 $note_url = $note ? add_query_arg( 'show_note', $note->ID, $pages['notes'] ) : '';
 $text = $note ? prism_note_summary( $note ) : get_bloginfo( 'description' );
 ob_start();
-prism_social_links();
+prism_social_links( 4 );
 $social = ob_get_clean();
 if ( $social ) add_filter( 'prism_show_footer_social', '__return_false' );
 ?>
 <section class="frame ac-hero ac-blend">
-    <?php if ( $photo ) : ?>
-        <a class="ac-cover" href="<?php echo esc_url( $note_url ); ?>" aria-label="打开最新说说"><?php echo $photo; ?></a>
-    <?php endif; ?>
     <div class="ac-intro">
         <div class="ac-byline">
             <h1><?php if ( isset( $pages['about'] ) ) : ?><a href="<?php echo esc_url( $pages['about'] ); ?>"><?php endif; ?>
                 <?php echo esc_html( $name ?: get_bloginfo( 'name' ) ); ?>
             <?php if ( isset( $pages['about'] ) ) : ?></a><?php endif; ?></h1>
-            <?php if ( $note ) : ?>
-                <a href="<?php echo esc_url( $note_url ); ?>">最新说说 · <time datetime="<?php echo esc_attr( get_the_date( 'c', $note ) ); ?>"><?php echo esc_html( get_the_date( 'm.d H:i', $note ) ); ?></time></a>
-            <?php endif; ?>
+            <?php if ( $social ) : ?><nav class="ac-social" aria-label="社交账号"><?php echo $social; ?></nav><?php endif; ?>
         </div>
         <?php if ( $text ) : ?>
             <div class="ac-note"><p>
                 <?php if ( $note ) : ?>
-                    <a href="<?php echo esc_url( $note_url ); ?>"><?php echo preg_replace( '/。(?=.)/u', '。<br class="ac-break">', esc_html( $text ), 1 ); ?></a>
+                    <a href="<?php echo esc_url( $note_url ); ?>"><?php echo esc_html( $text ); ?></a>
                 <?php else : ?>
                     <?php echo esc_html( $text ); ?>
                 <?php endif; ?>
             </p></div>
         <?php endif; ?>
-        <?php if ( $social ) : ?><nav class="ac-social" aria-label="社交账号"><?php echo $social; ?></nav><?php endif; ?>
+        <?php if ( $published ) : ?>
+            <a class="ac-time" href="<?php echo esc_url( $note_url ); ?>">
+                <time datetime="<?php echo esc_attr( gmdate( 'c', $published ) ); ?>"><?php echo esc_html( prism_note_age( $published ) ); ?></time>
+            </a>
+        <?php endif; ?>
     </div>
     <div class="ac-board">
         <div class="ac-calendar" data-days="30">
@@ -56,10 +55,6 @@ if ( $social ) add_filter( 'prism_show_footer_social', '__return_false' );
                     ?>
                     <button type="button" data-day="<?php echo esc_attr( $key ); ?>" data-level="<?php echo $level; ?>" tabindex="<?php echo $key === array_key_last( $days ) ? '0' : '-1'; ?>" aria-label="<?php echo esc_attr( $summary ); ?>" aria-haspopup="dialog"></button>
                 <?php endforeach; ?>
-            </div>
-            <div class="ac-period">
-                <span><?php echo esc_html( $start->format( 'Y.m.d' ) . ' – ' . $today->format( 'Y.m.d' ) ); ?></span>
-                <?php if ( isset( $pages['archives'] ) ) : ?><a href="<?php echo esc_url( $pages['archives'] ); ?>">归档 ↗</a><?php endif; ?>
             </div>
         </div>
         <div class="ac-tally"><span>近 30 天</span>

@@ -25,6 +25,14 @@ function prism_home_pages() {
     return $urls;
 }
 
+function prism_note_age( $published ) {
+    $elapsed = time() - $published;
+    if ( $elapsed < MINUTE_IN_SECONDS ) return '刚刚';
+    if ( $elapsed < HOUR_IN_SECONDS ) return intdiv( $elapsed, MINUTE_IN_SECONDS ) . ' 分钟前';
+    if ( $elapsed < DAY_IN_SECONDS ) return intdiv( $elapsed, HOUR_IN_SECONDS ) . ' 小时前';
+    return intdiv( $elapsed, DAY_IN_SECONDS ) . ' 天前';
+}
+
 function prism_home_activity( $notes_url ) {
     global $wpdb;
     $today = current_datetime()->setTime( 0, 0 );
@@ -60,5 +68,5 @@ function prism_home_activity( $notes_url ) {
          AND p.post_password = '' AND p.post_type IN ('post', 'page', 'prism_note')",
         $after, $before
     ) );
-    return [ $days, $counts, $start, $today ];
+    return [ $days, $counts ];
 }

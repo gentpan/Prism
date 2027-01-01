@@ -10,9 +10,6 @@
             <?php if ( comments_open() || get_comments_number() ) : ?>
                 <a href="<?php echo get_comments_number() ? '#discussion' : '#respond'; ?>"><?php echo get_comments_number() ? esc_html( number_format_i18n( get_comments_number() ) ) . ' 条评论' : '发表评论'; ?></a>
             <?php endif; ?>
-            <?php if ( ! post_password_required() ) : ?>
-                <span class="article-listen" data-audio="<?php echo esc_url( prism_article_audio() ); ?>"></span>
-            <?php endif; ?>
         </div>
     <?php elseif ( ! empty( $args['page_banner'] ) ) :
         get_template_part( 'template-parts/page-intro', null, [ 'icon' => 'write' ] );

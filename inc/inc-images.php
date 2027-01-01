@@ -112,7 +112,7 @@ function prism_media_upload( $upload, $context ) {
     }
 
     // Core media dialogs, the Customizer and the basic browser uploader share this field.
-    if ( is_admin() && isset( $_FILES['async-upload'] ) ) {
+    if ( is_admin() && ( isset( $_FILES['async-upload'] ) || 'prism_publish_note' === ( $_POST['action'] ?? '' ) ) ) {
         return prism_upload_webp( $upload );
     }
 

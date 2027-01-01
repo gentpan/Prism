@@ -1,6 +1,6 @@
 /*
 Theme Name: Prism · 棱镜
-Version: 0.0.4
+Version: 0.0.5
 Theme URI: https://github.com/gentpan/Prism
 Update URI: https://github.com/gentpan/Prism
 Description: 独立的中文博客主题，配有液态玻璃导航、文章视图切换与自适应阅读版面。
@@ -101,7 +101,7 @@ textarea{border-radius:20px}
  .feed-head .view [role=radio]{padding-inline:8px}
 }
 .feed h1{font-size:27px;font-weight:650}
-.view{min-height:40px}
+.view{min-height:40px;isolation:isolate;background:var(--page-bg);overflow:clip;overflow-clip-margin:min(18px,calc(var(--gutter) - 5px));padding:4px;margin:-4px}
 .view [aria-checked=true] svg{color:var(--blue)}
 .entry{display:flex;align-items:center;gap:28px;padding:30px 0;border-bottom:1px solid var(--line)}
 .entry-link{flex:1;min-width:0;display:flex;align-items:center;gap:14px;align-self:stretch}
@@ -197,9 +197,8 @@ textarea{border-radius:20px}
 @media(min-width:701px){
  .foot .footer-tools{max-width:min(40vw,420px)}
 }
-.footer-tools,.footer-pages,.footer-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.footer-tools,.footer-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .footer-tools{justify-content:flex-end;color:var(--ink)}
-.footer-pages{gap:18px;font-size:14px}
 .footer-buttons{gap:10px;--glass-tint:var(--paper)}
 .footer-buttons .tool{width:44px;height:44px}
 .footer-buttons .tool svg{width:19px;height:19px}
@@ -219,10 +218,6 @@ textarea{border-radius:20px}
  .footer-buttons{gap:clamp(5px,20vw - 59px,8px)}
 }
 .reader{padding-block:70px;line-height:1.95}
-.archive-sections{line-height:1.5}
-.archive-sections :is(h2,h3){margin:0}
-.archive-sections ul{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:14px 26px;margin:12px 0}
-.archive-sections a:hover{text-decoration:underline}
 .reader h1{font-size:clamp(32px,4vw,48px);margin:14px 0 36px}
 .reader h2{margin:1.8em 0 .8em}
 .reader a{color:var(--blue)}
@@ -299,7 +294,7 @@ input,textarea{max-width:100%;background:var(--wash);padding:10px 15px;border:1p
 .single-post .reader .prose{margin:clamp(30px,4vw,50px) auto 36px;max-width:none;text-wrap:pretty}
 .single-post .prose>*{margin-block:0}
 .single-post .prose>*+*{margin-top:1.25em}
-.single-post .prose :is(h2,h3,h4,h5,h6){font-weight:660;letter-spacing:-.02em;margin:1.9em 0 .65em;line-height:1.4;text-wrap:balance}
+.single-post .prose :is(h2,h3,h4,h5,h6){font-weight:660;letter-spacing:-.02em;margin:1.9em 0 .65em;line-height:1.38;text-wrap:balance}
 .single-post .prose h2{font-size:1.55em}
 .single-post .prose h3{font-size:1.24em}
 .single-post .prose :is(h4,h5,h6){font-size:1.05em}
@@ -402,7 +397,10 @@ input,textarea{max-width:100%;background:var(--wash);padding:10px 15px;border:1p
 }
 #comments :is(.comment-reply-title,.discussion-heading){font-size:24px;font-weight:660;line-height:1.4;letter-spacing:-.02em;margin:0 0 24px}
 #comments .comment-reply-title small{margin-inline-start:12px;font-size:14px;font-weight:500}
-.comment-form .logged-in-as,.must-log-in{font-size:14px;color:var(--soft)}
+.must-log-in{font-size:14px;color:var(--soft)}
+.comment-form-cookies-consent{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.comment-form-cookies-consent :is(input,label),label.comment-form-cookies-consent{cursor:pointer}
+.comment-form-cookies-consent input{margin:0;width:16px;height:16px;accent-color:var(--blue)}
 .comment-form .required{color:var(--blue)}
 .comment-form .prism-field .field-clear{
  display:grid;place-items:center;width:40px;height:40px;flex:none;margin-right:-14px;
@@ -585,7 +583,6 @@ html:has(.comment-dialog[open]){overflow:hidden}
 
 }
 
-.archive-sections{overflow:clip;overflow-clip-margin:min(18px,calc(var(--gutter) - 2px))}
 @media(max-width:1160px){
  .comment-respond{overflow-x:clip}
 }
@@ -642,17 +639,9 @@ footer~#lookup{padding-bottom:30px}
  .foot{gap:13px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.arrow{transition:none}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- .prism-ui [data-glass-host],.prism-ui[data-glass-popup]{background:var(--paper)!important;color:var(--ink)!important}
- .prism-ui canvas{visibility:hidden!important}
- .inline-search .tool[aria-expanded=true][data-glass-host]{background:var(--blue-fill)!important;color:white!important}
- .inline-search .tool[aria-expanded=true][data-glass-host] *{color:white!important}
-}
 .view [role=radio]{min-width:44px}
 .view svg{width:18px;height:18px}
-.view{overflow:clip;overflow-clip-margin:min(18px,calc(var(--gutter) - 5px));padding:4px;margin:-4px}
 .primary [data-glass-nav] [data-glass-highlight]{background:var(--blue-fill);box-shadow:inset 0 1px 3px #ffffff70,inset 0 -2px 4px #0001,0 2px 6px #0001}
-.view{isolation:isolate;background:var(--page-bg)}
 [data-night] .view [role=radio]{color:white}
 [data-night] .view [aria-checked=true] svg{color:white}
 [data-night] .view [data-glass-highlight]{background:var(--blue-fill)}
@@ -660,6 +649,9 @@ footer~#lookup{padding-bottom:30px}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  .prism-ui [data-glass-host],.prism-ui[data-glass-popup]{background:#fff!important;color:#111!important}
  .prism-ui [data-glass-host] *{color:#111!important}
+ .prism-ui canvas{visibility:hidden!important}
+ .inline-search .tool[aria-expanded=true][data-glass-host]{background:var(--blue-fill)!important;color:white!important}
+ .inline-search .tool[aria-expanded=true][data-glass-host] *{color:white!important}
  .comment-form :is(.save-comment[data-save=saving],.comment-feedback[data-state=pending]){background:#fff!important;color:#0057d7!important}
  .comment-form :is(.save-comment[data-save=saved],.comment-feedback[data-state=success]){background:#087941!important;color:#fff!important}
  .comment-form :is(.save-comment[data-save],.comment-feedback[data-state]) *{color:inherit!important}
@@ -851,7 +843,6 @@ footer~#lookup{padding-bottom:30px}
 
 /* Reading preferences belong to posts, without changing pages or comments. */
 .single-post .article-body>.prose{font-size:var(--reading-size,18px);line-height:var(--reading-spacing,1.95)}
-.single-post .prose :is(h2,h3,h4,h5,h6){line-height:1.38}
 [data-reading-focus] .single-post .primary{visibility:hidden}
 [data-reading-focus] .single-post .reader .prose{max-width:756px}
 [data-reading-focus] .single-post :is(article>.meta,.post-taxonomy){visibility:hidden}
@@ -881,7 +872,7 @@ footer~#lookup{padding-bottom:30px}
 body{display:flex;flex-direction:column;min-height:calc(100dvh - var(--wp-admin--admin-bar--height,0px))}
 /* Allow glass controls to grow on all sides. Contain their canvas only at the viewport edges. */
 .foot-bounds{width:100%;margin-top:auto;overflow-x:clip;scroll-margin-top:100px}
-.footer-buttons .feed-copy[data-hover=true]{background:#ffda00;color:#161616}
+.footer-buttons .feed-copy[data-hover=true]{background:var(--blue-fill);color:white}
 .footer-buttons .feed-copy[data-copied=true]{background:#128747;color:white}
 .wp-watermark{
  --mark-space:max(var(--gutter),(100vw - var(--frame)) / 2);
@@ -1011,30 +1002,14 @@ html:has(.photo-viewer[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.prism-photo img{transition:none}}
 
 img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
-.primary:not(:has([data-glass-nav])) .prism-icon,.footer-pages .prism-icon{margin-inline-end:4px}
+.primary:not(:has([data-glass-nav])) .prism-icon{margin-inline-end:4px}
 .primary [data-glass-nav]{height:var(--bar-height)}
 .primary [data-glass-nav] :is(a,button)>span:first-child{width:100%;height:calc(var(--menu-slot,28px) * var(--nav-scale))}
 .primary [data-glass-nav] img.prism-icon{width:min(100%,var(--menu-size) * var(--nav-scale));height:auto;aspect-ratio:1}
-:is(.primary,.footer-pages) img.prism-icon{filter:var(--menu-filter)}
-:root[data-night] :is(.primary,.footer-pages) img.prism-icon{filter:var(--menu-night)}
+.primary img.prism-icon{filter:var(--menu-filter)}
+:root[data-night] .primary img.prism-icon{filter:var(--menu-night)}
 /* The selected tab keeps a white background, including in night mode. */
 :root[data-night] img.prism-icon{filter:var(--xf-icon-night,invert(1))}
-
-/* Article narration */
-.article-listen:empty{display:none}
-.article-listen,.narrator,.narrator button{display:inline-flex;align-items:center}
-.article-listen{gap:12px}
-.post-meta a+.article-listen:before{content:"·"}
-.narrator{gap:6px;line-height:1.45;margin-block:-6px;white-space:nowrap}
-.narrator button{gap:5px;padding:0;background:transparent;border:0;min-height:34px;color:inherit;font:inherit}
-.narrator button+button{justify-content:center;width:28px}
-.narrator[data-active] button,.narrator button:hover{color:var(--blue)}
-[data-reading-focus] .post-meta .article-listen{visibility:visible}
-[data-reading-focus] .post-meta .article-listen:before{visibility:hidden}
-@media(max-width:650px){
- .article-listen{flex-basis:100%;justify-content:center}
- .post-meta a+.article-listen:before{display:none}
-}
 
 /* The final tab opens tools on phones and overflow pages on either layout. */
 .primary [data-glass-nav] button{appearance:none;color:inherit;border:0;background:none}
@@ -1218,3 +1193,72 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 [data-prism-boot] .comment-form :is(.comment-form-author,.comment-form-email,.comment-form-url) input{height:48px;background:var(--field)}
 [data-prism-boot] .comment-identity .identity-role,.identity-role:not([data-glass-ready]){box-shadow:inset 0 1px 2px #ffffff70,inset 0 -2px 3px #0001,0 2px 4px #0001}
 [data-prism-boot] .comment-form .identity-tools a,.comment-actions :is(a,button):not([data-glass-ready]){box-shadow:inset 0 1px 3px #ffffff5c,inset 0 -2px 6px #00000009,0 2px 6px #00000009;backdrop-filter:blur(10px)}
+
+/* Notes composer and static, readable glass keywords. */
+.note-compose-root{flex:none}
+.note-compose-root:empty{display:none}
+.archive-intro:has(.note-compose-root:not(:empty)) .page-heading{margin-right:auto}
+.compose-primary,.compose-dialog button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.note-compose-root .compose-primary,.compose-dialog .compose-primary{
+ background:var(--blue-fill);color:#fff;height:40px;min-width:94px;padding:0 16px;font-size:14px;font-weight:560;border-radius:0
+}
+.compose-dialog{background:var(--paper);width:min(580px,100% - 24px);text-align:left;font-weight:400}
+.compose-dialog form{padding:clamp(16px,3.5vw,26px)}
+.compose-dialog :is(header,footer,.compose-row,.compose-tags,.compose-tools,.compose-photos,label),.note-details{
+ display:flex;align-items:center;gap:10px
+}
+.compose-dialog :is(header,footer){justify-content:space-between}
+.compose-dialog h2{font-size:20px;font-weight:600}
+.compose-dialog button{color:var(--soft);min-height:36px;padding:0 6px;font-size:14px;white-space:nowrap}
+.compose-dialog button:enabled:hover{color:var(--blue)}
+.compose-dialog button:disabled{cursor:default;opacity:.48}
+.compose-dialog fieldset{min-width:0;padding:0;margin:14px 0 0;border:0}
+.compose-dialog textarea,.compose-row input{
+ appearance:none;background:var(--wash);color:var(--ink);font:inherit;border:1px solid transparent;border-radius:0;min-width:0;padding:10px 12px
+}
+.compose-dialog textarea{display:block;font-size:16px;line-height:1.7;width:100%;resize:vertical;min-height:125px;height:clamp(120px,21vh,190px);padding:14px}
+.compose-dialog :is(textarea,input):focus{outline:0;border-color:var(--blue)}
+.compose-dialog :is(.compose-row,.compose-tools) svg{width:17px;height:17px;stroke-width:1.8}
+.compose-dialog .compose-tools{padding:8px 0 10px;gap:14px}
+.compose-links{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.compose-links textarea{min-height:68px;height:72px;font-size:14px;line-height:1.5}
+.compose-links button,.compose-tools button[aria-expanded=true]{color:var(--blue)}
+.compose-row{border-top:1px solid var(--line);padding:11px 0;font-size:14px}
+.compose-row label{flex:none;gap:7px;color:var(--soft);min-width:68px}
+.compose-row input{flex:1;width:0;padding-block:7px}
+.compose-row button{color:var(--blue)}
+.compose-dialog small{display:block;color:var(--soft);font-size:12px;line-height:1.6}
+.compose-dialog footer{margin-top:18px;color:var(--soft);font-size:13px}
+.compose-dialog .compose-primary:enabled:hover{color:white;background:#004ab8}
+.compose-primary[data-phase=pending],.compose-primary[data-phase=success]{opacity:1!important}
+.compose-primary[data-phase=success]{background:#087941}
+.compose-primary svg{width:19px;height:19px}
+.compose-dialog :is(.compose-photos,.compose-tags){flex-wrap:wrap;gap:8px;margin-top:12px}
+.compose-photo{position:relative;width:calc((100% - 32px)/5);aspect-ratio:1}
+.compose-photo img{width:100%;height:100%;object-fit:cover}
+.compose-photo button{position:absolute;right:2px;top:2px;color:white;background:#000b;min-height:24px;width:24px;padding:0}
+.compose-photo button:enabled:hover{background:#000;color:white}
+.note-filter{display:flex;justify-content:space-between;align-items:center;margin-block:20px;gap:12px;font-size:15px}
+.note-filter a{flex:none;color:var(--blue);font-size:14px}
+.note-entry .prose .note-keyword-slot{margin-inline:.12em;text-decoration:none;border:none}
+.note-keyword-slot:hover .note-keyword{filter:brightness(1.12)}
+.note-keyword{display:inline-flex;vertical-align:middle;align-items:center;background:var(--blue-fill);color:#fff;font-size:14px;line-height:1.45;max-width:100%;padding:2px 8px;font-weight:520;overflow-wrap:anywhere}
+.note-details{margin-top:14px;gap:5px;font-size:13px;color:var(--soft)}
+
+@supports(corner-shape:squircle){
+ .compose-dialog :is(textarea,input,button,.compose-photo img),.note-compose-root .compose-primary,.note-keyword{border-radius:16px;corner-shape:squircle}
+ .note-keyword,.compose-photo button{border-radius:10px}
+ .compose-dialog textarea{border-radius:24px}
+}
+@media(max-width:620px){
+ .archive-intro:has(.note-compose-root:not(:empty)){flex-wrap:wrap}
+ .archive-intro:has(.note-compose-root:not(:empty)) .page-heading{max-width:none;flex:1;min-width:48%}
+ .note-compose-root .compose-primary{height:36px;min-width:0;padding:0 10px;font-size:13px}
+ .compose-dialog .compose-tools{gap:5px;flex-wrap:wrap}
+ .compose-dialog .compose-tools button{font-size:13px;padding:0 4px;gap:4px}
+ .compose-row{gap:6px}
+ .compose-row label{min-width:53px}
+ .compose-row input{font-size:16px;padding-inline:6px}
+ .compose-row button{font-size:13px;padding:0 2px}
+ .compose-photo{width:calc((100% - 16px)/3)}
+}

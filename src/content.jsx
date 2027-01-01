@@ -79,7 +79,13 @@ function VisitorIdentity({form}){
         return ()=>form.removeEventListener('invalid',reveal,true)
     },[form])
     function forget(){
-        try{localStorage.removeItem(visitorKey)}catch{}
+        clearLegacyCommenter()
+        const {hash,path,domain}=commentCookies()
+        for(const key of ['author','author_email','author_url']){
+            document.cookie='comment_'+key+'_'+hash+'=; Max-Age=0; Path='+path+(domain?'; Domain='+domain:'')
+        }
+        const consent=form.elements['wp-comment-cookies-consent']
+        if(consent)consent.checked=false
         for(const id of ['author','email','url']){
             const input=form.elements[id]
             if(!input)continue
@@ -108,14 +114,31 @@ function VisitorIdentity({form}){
     </div>
 }
 
-export function savedCommenter(){
-    try{return JSON.parse(localStorage.getItem(visitorKey))}catch{return null}
+export function commentCookies(){
+    return JSON.parse(document.querySelector('[data-comment-cookies]')?.dataset.commentCookies || '{}')
 }
 
-export function rememberCommenter(fields){
-    if(!fields.has('author'))return
-    const visitor={author:fields.get('author'),email:fields.get('email'),url:fields.get('url')}
-    try{localStorage.setItem(visitorKey,JSON.stringify(visitor))}catch{}
+export function savedCommenter(){
+    const {hash,enabled}=commentCookies()
+    if(!enabled)return null
+    try{
+        const cookies=document.cookie.split(/;\s*/)
+        function read(key){
+            const prefix='comment_'+key+'_'+hash+'='
+            const raw=cookies.find(value=>value.startsWith(prefix))?.slice(prefix.length) || ''
+            return decodeURIComponent(raw.replace(/\+/g,' '))
+        }
+        const email=read('author_email')
+        if(email)return {author:read('author'),email,url:read('author_url').replaceAll('&#038;','&'),consent:true}
+        // Older releases used localStorage. Retire it on the next successful submission.
+        const old=JSON.parse(localStorage.getItem(visitorKey))
+        if(old && ['author','email','url'].every(key=>typeof old[key]==='string'))return {...old,consent:false}
+    }catch{}
+    return null
+}
+
+export function clearLegacyCommenter(){
+    try{localStorage.removeItem(visitorKey)}catch{}
 }
 
 // Preserve the theme's sanitized icon when WordPress links become React controls.
@@ -154,6 +177,8 @@ export function enhanceContent(mount){
     const visitor=form.querySelector('.visitor-identity')
     if(!visitor)return enhanceAccount(form,mount)
     const saved=savedCommenter()
+    const consent=form.elements['wp-comment-cookies-consent']
+    if(consent && saved?.consent)consent.checked=true
     const icons={author:UserRound,email:Mail,url:Globe}
     for(const input of form.querySelectorAll('input:is(#author,#email,#url)')){
         if(!['text','email','url'].includes(input.type))continue

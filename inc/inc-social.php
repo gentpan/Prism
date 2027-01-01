@@ -69,7 +69,8 @@ function prism_social_posted_defaults() {
     return prism_icon_appearance( $values ) + prism_social_defaults();
 }
 
-function prism_social_links() {
+function prism_social_links( $limit = 0 ) {
+    $shown = 0;
     $defaults = prism_social_defaults();
     $filters = [];
     foreach ( get_theme_mod( 'prism_social', [] ) as $item ) {
@@ -98,6 +99,7 @@ function prism_social_links() {
         }
         printf( '<a class="social-link" href="%s" aria-label="%s" target="_blank" rel="me noopener noreferrer"><span class="prism-social-mark" aria-hidden="true" style="%s">%s</span></a>',
             $url, esc_attr( $item['name'] ), esc_attr( $vars ), $icon );
+        if ( $limit && ++$shown >= $limit ) break;
     }
     // The footer mounts React inside .footer-tools, so keep filter definitions outside that node.
     if ( $filters ) {

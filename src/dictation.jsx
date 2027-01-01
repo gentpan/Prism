@@ -8,17 +8,16 @@ function release(stream){
     stream?.getTracks().forEach(track=>track.stop())
 }
 
-export function supportsDictation({asr,worker,asrLocal}){
+export function supportsDictation({asr,worker}){
     return asr && worker && new URL(asr,location.href).origin===location.origin &&
         new URL(worker,location.href).origin===location.origin && window.isSecureContext &&
         navigator.mediaDevices?.getUserMedia && (window.MediaRecorder || window.AudioWorkletNode) && window.OfflineAudioContext &&
-        window.Worker && (!asrLocal || (window.DecompressionStream && window.WebAssembly))
+        window.Worker
 }
 
 export function Dictation({input,assets,onBusy}){
     const current=useRef(null)
     const [phase,setPhase]=useState('')
-    const [progress,setProgress]=useState(0)
     const [seconds,setSeconds]=useState(0)
 
     function finish(task,message){
@@ -54,7 +53,7 @@ export function Dictation({input,assets,onBusy}){
         if(input.maxLength>=0 && input.value.length+text.length>input.maxLength){
             return finish(task,'评论字数超出限制，请缩短后再试。')
         }
-        // Keep both existing text and edits made while the model was loading.
+        // Keep both existing text and edits made while dictating.
         const caret=input.selectionEnd
         input.setRangeText(text,caret,caret,'end')
         input.dispatchEvent(new Event('input',{bubbles:true}))
@@ -162,12 +161,10 @@ export function Dictation({input,assets,onBusy}){
     }
     function start(){
         if(input.readOnly || current.current)return
-        document.dispatchEvent(new Event('prism:dictation'))
         const task=current.current={}
         onBusy(true)
         setPhase('loading')
-        setProgress(0)
-        const failed=()=>finish(task,task.stopped?'语音识别失败，请重试。':'无法加载语音模型，请稍后重试。')
+        const failed=()=>finish(task,task.stopped?'语音识别失败，请重试。':'无法启动语音输入，请稍后重试。')
         try{
             const worker=task.worker=new Worker(assets.worker)
             task.loadTimer=setTimeout(failed,120000)
@@ -176,7 +173,6 @@ export function Dictation({input,assets,onBusy}){
                 if(current.current!==task)return
                 if(data.error)failed()
                 else if(data.ready){clearTimeout(task.loadTimer);task.ready=true;transcribe(task)}
-                else if(data.percent)setProgress(data.percent)
                 else insert(task,data.text)
             }
             worker.postMessage(assets.asr)
@@ -192,7 +188,7 @@ export function Dictation({input,assets,onBusy}){
     </span>
 
     const recording=phase==='recording'
-    const status={loading:progress?'加载中文模型 '+progress+'%':'正在准备语音输入…',
+    const status={loading:'正在准备语音输入…',
         permission:'请允许使用麦克风',recording:'录音中',processing:'正在识别…'}
     return <span className="dictation prism-ui is-active">
         {recording && <button type="button" className="voice-stop" onClick={()=>complete(current.current)}>

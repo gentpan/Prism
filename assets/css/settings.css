@@ -16,9 +16,9 @@
     display:flex;align-items:center;flex-wrap:wrap;gap:8px
 }
 .prism-settings .prism-panel-head{justify-content:space-between}
-.prism-settings .prism-count,.prism-settings .speech-service{color:var(--muted);font-weight:400}
+.prism-settings .prism-count{color:var(--muted);font-weight:400}
 .prism-settings .prism-save-bar{padding:0;margin:16px 0}
-.prism-settings :is(.prism-save-bar,.prism-panel-head,.speech-prompt,.speech-articles) .button{
+.prism-settings :is(.prism-save-bar,.prism-panel-head) .button{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:0;line-height:1.4
 }
 .prism-settings .button .dashicons,.prism-settings .button .dashicons::before{

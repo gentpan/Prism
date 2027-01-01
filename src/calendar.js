@@ -53,13 +53,21 @@
         $('#prism-content').append(popup)
         place()
     }
+    let clock
     function init() {
         close()
-        const photo = $('.ac-cover img')
-        if (!photo) return
-        const hide = () => photo.closest('.ac-cover')?.remove()
-        if (photo.complete && !photo.naturalWidth) hide()
-        else photo.addEventListener('error', hide, {once:true})
+        clearInterval(clock)
+        const time = $('.ac-time time')
+        if (!time) return
+        const published = Date.parse(time.dateTime)
+        if (!Number.isFinite(published)) return
+        function refresh() {
+            const minutes = Math.floor((Date.now()-published)/60000)
+            time.textContent = minutes<1 ? '刚刚' : minutes<60 ? minutes+' 分钟前' :
+                minutes<1440 ? Math.floor(minutes/60)+' 小时前' : Math.floor(minutes/1440)+' 天前'
+        }
+        refresh()
+        clock = setInterval(refresh,60000)
     }
     document.addEventListener('pointerover', event => {
         if (event.pointerType === 'touch' || fixed) return

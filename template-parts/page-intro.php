@@ -30,4 +30,5 @@ $photo = $src && ! isset( prism_banner_presets()[ $banner ] );
     <?php elseif ( ! empty( $args['back'] ) ) : ?>
         <a href="<?php echo esc_url( $args['back'] ); ?>">全部说说 ↗</a>
     <?php endif; ?>
+    <?php if ( ! empty( $args['composer'] ) ) prism_note_composer(); ?>
 </header>

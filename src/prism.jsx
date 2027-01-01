@@ -1,7 +1,6 @@
 import {createPortal} from 'react-dom'
-import {categoryLabel,enhanceContent,rememberCommenter} from './content'
+import {categoryLabel,enhanceContent,clearLegacyCommenter} from './content'
 import {Dictation,supportsDictation} from './dictation'
-import {mountNarration} from './narration'
 import {ReadingTools,ReadingTrigger,toggleNight,useNight} from './reading'
 import {createRoot} from 'react-dom/client'
 import {useLayoutEffect,useRef,useState} from 'react'
@@ -180,7 +179,6 @@ function initPage(source=document){
 
 function renderPage(mount,source){
     const completeWebsite=enhanceContent(mount)
-    mountNarration(mount)
     const links = [...source.querySelectorAll('.primary a')].map((a,i)=>{
         const label = a.textContent.trim()
         const img = a.querySelector('img.prism-icon')
@@ -255,7 +253,7 @@ function renderPage(mount,source){
             }
             const receipt=await response.json()
             if(!response.ok || !receipt.success || !receipt.data?.id) throw new Error('评论未提交，请检查内容后再试。')
-            rememberCommenter(fields)
+            if(fields.has('author'))clearLegacyCommenter()
             const url=new URL(receipt.data.url,location.href)
             await showSubmitProgress(started)
             if(!form.isConnected)return

@@ -8,7 +8,6 @@ function prism_settings_tabs() {
         'icons' => '全站图标',
         'social' => '社交图标',
         'layouts' => '内容布局',
-        'voices' => '语音设置',
         'webp' => '图片压缩',
     ];
     if ( current_user_can( 'update_themes' ) ) $tabs['updates'] = '版本更新';
@@ -30,7 +29,7 @@ add_action( 'admin_menu', function () {
     $screen = add_menu_page( 'Prism 主题设置', '主题设置', 'edit_theme_options', 'prism-settings', 'prism_settings_page', 'dashicons-admin-appearance', 61 );
     add_action( "load-$screen", 'prism_settings_load' );
     // Preserve bookmarks without registering additional Appearance submenu items.
-    $legacy = [ 'prism-voices' => 'voices', 'prism-social' => 'social' ];
+    $legacy = [ 'prism-social' => 'social' ];
     $page = $_GET['page'] ?? '';
     if ( 'themes.php' === $pagenow && is_string( $page ) && isset( $legacy[ $page ] ) && current_user_can( 'edit_theme_options' ) ) {
         wp_safe_redirect( prism_settings_url( $legacy[ $page ] ), 'POST' === $_SERVER['REQUEST_METHOD'] ? 307 : 302 );
@@ -62,7 +61,6 @@ function prism_settings_load() {
             break;
         case 'updates': prism_update_settings_load(); break;
         case 'social': prism_load_social_settings(); break;
-        case 'voices': prism_load_speech_settings(); break;
         case 'webp': prism_enqueue_bulk_webp(); break;
         default: prism_enqueue_icon_picker( true );
     }
@@ -99,7 +97,6 @@ function prism_settings_page() {
         if ( 'social' === $tab ) prism_social_page();
         elseif ( 'updates' === $tab ) prism_update_page();
         elseif ( 'layouts' === $tab ) prism_layout_page();
-        elseif ( 'voices' === $tab ) prism_speech_page();
         elseif ( 'webp' === $tab ) {
             ?>
             <section class="prism-panel">

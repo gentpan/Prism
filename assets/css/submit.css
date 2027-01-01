@@ -12,7 +12,6 @@ body.wp-core-ui :is(#save,#publish,button,input)[data-prism-submit=success]{
     background:#087941 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 12 5 5L20 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 22px 22px no-repeat!important;
     border-color:#087941!important;box-shadow:none!important;cursor:default!important;
 }
-.prism-voices button[name=generate]{min-width:66px}
 #addtag [data-prism-submit] ~ .spinner{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
     body.wp-core-ui :is(#save,#publish,button,input)[data-prism-submit=pending]{

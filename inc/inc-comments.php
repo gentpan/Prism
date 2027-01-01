@@ -1,7 +1,15 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-// Keep the native fields and their required flags. The browser handles repeat visits.
+// Let WordPress own consent, cookie lifetime and storage. Never embed guest
+// details in the shared note stream.
+function prism_comment_cookie_config() {
+    return esc_attr( wp_json_encode( [
+        'enabled' => has_action( 'set_comment_cookies', 'wp_set_comment_cookies' ) && get_option( 'show_comments_cookies_opt_in' ),
+        'hash' => COOKIEHASH, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN,
+    ] ) );
+}
+
 add_filter( 'comment_form_default_fields', function ( $fields ) {
     $labels = [
         'author' => [ __( 'Name' ), '昵称' ],
@@ -23,7 +31,9 @@ add_filter( 'comment_form_default_fields', function ( $fields ) {
         $html->set_attribute( 'placeholder', $label . ( 'url' === $field ? '' : ' *' ) );
         $fields[ $field ] = $html->get_updated_html();
     }
-    unset( $fields['cookies'] );
+    if ( isset( $fields['cookies'] ) ) {
+        $fields['cookies'] = preg_replace( '~(<label[^>]*>).*?(</label>)~s', '$1在此浏览器记住昵称、邮箱和网址$2', $fields['cookies'] );
+    }
     return $fields;
 }, 5 );
 

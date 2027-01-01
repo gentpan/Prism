@@ -1,9 +1,10 @@
+import {NoteComposer,decorateKeywords} from './note-composer'
 import {useEffect,useRef,useState} from 'react'
 import {Heart,MessageCircle,UserRound,Mail,Globe} from 'lucide-react'
 import {GlassInput} from './glass/glass-input'
 import {CommentSubmit} from './comment-submit'
 import {LoadingRing,showSubmitProgress} from './loading'
-import {rememberCommenter,savedCommenter,websiteAddress} from './content'
+import {commentCookies,clearLegacyCommenter,savedCommenter,websiteAddress} from './content'
 import {toast} from './toast'
 import {arrangeNotePhotos} from './note-photos'
 
@@ -20,7 +21,7 @@ async function send(url,body){
 
 function NoteForm({site,id,onPosted}){
     const form=useRef(null)
-    const [saved]=useState(savedCommenter)
+    const [saved]=useState(()=>site.member==='1'?null:savedCommenter())
     const [result,setResult]=useState('')
     const [attempt,reset]=useState(0)
     const [website,setWebsite]=useState(()=>websiteAddress(saved?.url || ''))
@@ -44,7 +45,7 @@ function NoteForm({site,id,onPosted}){
         try{
             const receipt=await send(site.submit,body)
             await showSubmitProgress(started)
-            rememberCommenter(body)
+            if(body.has('author'))clearLegacyCommenter()
             if(!el.isConnected)return
             input.value=''
             onPosted(receipt.discussion)
@@ -67,9 +68,12 @@ function NoteForm({site,id,onPosted}){
                         {...(name==='url'?{value:website,onValueChange:setWebsite,inputMode:'url',onBlur:()=>setWebsite(websiteAddress(website))}:{defaultValue:saved?.[name] || ''})}/>
                 </span>
             })}
-            <input type="hidden" name="wp-comment-cookies-consent" value="yes"/>
         </>}
         <textarea required name="comment" aria-label="评论内容" placeholder="写下你的想法……" maxLength={65525}/>
+        {site.member!=='1' && commentCookies().enabled && <label className="comment-form-cookies-consent">
+            <input type="checkbox" name="wp-comment-cookies-consent" value="yes" defaultChecked={!!saved?.consent}/>
+            在此浏览器记住昵称、邮箱和网址
+        </label>}
         <div className="comment-action">
             <CommentSubmit key={attempt} successLabel={result || '已提交'} onConfirm={submit}
                 onConfirmError={e=>{if(e.message)toast.error(e instanceof TypeError?'网络异常，请刷新查看评论。':e.message)}}/>
@@ -187,8 +191,12 @@ function NoteActions({site,card}){
 }
 
 export function initNotes(mount){
+    const composer=document.querySelector('[data-composer]')
+    if(composer)mount(composer).render(<NoteComposer config={JSON.parse(composer.dataset.composer)} send={send}/>)
     for(const element of document.querySelectorAll('.note-stream .note-interactions')){
-        arrangeNotePhotos(element.closest('.note-entry'))
+        const card=element.closest('.note-entry')
+        arrangeNotePhotos(card)
+        decorateKeywords(card.querySelector('.prose'),mount)
         mount(element).render(<NoteActions site={element.closest('.note-stream').dataset} card={element.dataset}/>)
     }
 }

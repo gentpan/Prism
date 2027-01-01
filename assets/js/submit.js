@@ -46,8 +46,6 @@
     const forms = {
         settings: '.prism-settings .prism-options-form',
         social: '.prism-social form',
-        voice: '.prism-voices .speech-settings',
-        generate: '.prism-voices form:not(.speech-settings)',
         category: '#edittag',
         menu: '#update-nav-menu',
         note: 'body.post-type-prism_note form#post'
@@ -68,17 +66,14 @@
         const ok = {
             settings: query.get('result')==='saved',
             social: document.querySelector('#setting-error-saved.notice-success'),
-            voice: query.get('result')==='saved',
-            generate: query.get('result')==='queued',
             category: updated && query.get('message')==='3' && form.elements.tag_ID?.value===job.id,
             menu: updated && !document.querySelector('#message.error,#message.notice-error'),
             note: updated && ['1','6','8','9','10'].includes(query.get('message'))
         }
         if (!ok[job.kind]) return
-        const button = Array.from(form.querySelectorAll('[type=submit]')).find(el =>
-            job.kind==='generate' ? el.value===job.id : el.id===job.button)
+        const button = Array.from(form.querySelectorAll('[type=submit]')).find(el => el.id===job.button)
         if (!button) return
-        const label = job.kind==='generate' ? '已加入队列' : job.button==='prism-check' ? '已检查' : '已保存'
+        const label = job.button==='prism-check' ? '已检查' : '已保存'
         begin(button,job.time)(true,label)
         if (button.getBoundingClientRect().bottom > innerHeight) button.scrollIntoView({block:'center'})
     }
@@ -92,7 +87,7 @@
             if (!button || (kind==='note' && !['publish','save-post'].includes(button.id))) return
             if (form.querySelector('[data-prism-submit=pending]')) return event.preventDefault()
             const finish = begin(button)
-            const id = kind==='category' ? form.elements.tag_ID.value : kind==='generate' ? button.value : ''
+            const id = kind==='category' ? form.elements.tag_ID.value : ''
             queueMicrotask(() => {
                 if (event.defaultPrevented) return finish(false)
                 try { sessionStorage.setItem(key,JSON.stringify({kind,id,button:button.id,time:Date.now()})) } catch {}

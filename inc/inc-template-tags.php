@@ -54,19 +54,3 @@ function prism_post_heading() {
     }
     echo '</h1>';
 }
-
-// Public narration tracks live outside the theme so an update never removes them.
-function prism_article_audio() {
-    if ( ! is_post_publicly_viewable() || get_post_field( 'post_password' ) ) return '';
-    $id = get_the_ID();
-    $dir = '/prism-voices/' . $id . '/';
-    $key = prism_speech_choice();
-    $job = prism_speech_job( $id );
-    $path = $dir . $key . '.mp3';
-    if ( $job && in_array( $key, $job['voices'], true ) ) {
-        $auto = $dir . 'auto-' . $job['token'] . '-' . $key . '.mp3';
-        if ( is_file( WP_CONTENT_DIR . $auto ) ) $path = $auto;
-    }
-    if ( ! is_file( WP_CONTENT_DIR . $path ) ) return '';
-    return add_query_arg( 'v', filemtime( WP_CONTENT_DIR . $path ), content_url( $path ) );
-}

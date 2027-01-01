@@ -10,11 +10,11 @@ require_once get_theme_file_path( 'inc/inc-pagination.php' );
 require_once get_theme_file_path( 'inc/inc-categories.php' );
 require_once get_theme_file_path( 'inc/inc-comments.php' );
 require_once get_theme_file_path( 'inc/inc-dictation.php' );
-require_once get_theme_file_path( 'inc/inc-voices.php' );
 require_once get_theme_file_path( 'inc/inc-random.php' );
 require_once get_theme_file_path( 'inc/inc-social.php' );
 require_once get_theme_file_path( 'inc/inc-icons.php' );
 require_once get_theme_file_path( 'inc/inc-notes.php' );
+require_once get_theme_file_path( 'inc/inc-note-publish.php' );
 
 if ( is_admin() ) require_once get_theme_file_path( 'inc/inc-settings.php' );
 

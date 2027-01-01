@@ -17,11 +17,15 @@ $votes = prism_note_likes( $id, prism_note_voter( $id ) );
         </a>
         <?php get_template_part( 'template-parts/note-weather' ); ?>
     </header>
-    <div class="prose"><?php the_content(); ?></div>
+    <div class="prose" data-keywords="<?php echo esc_attr( wp_json_encode( get_post_meta( $id, '_prism_note_keyword' ) ) ); ?>"><?php the_content(); ?></div>
     <?php if ( has_post_thumbnail() ) : ?>
         <a class="prism-photo note-photo" href="<?php echo esc_url( get_the_post_thumbnail_url( $id, 'full' ) ); ?>" data-no-pjax aria-label="放大图片">
             <?php the_post_thumbnail( 'large', [ 'loading' => 'lazy', 'decoding' => 'async' ] ); ?>
         </a>
+    <?php endif; ?>
+    <?php $place = get_post_meta( $id, '_prism_note_place', true );
+    if ( $place ) : ?>
+        <div class="note-details"><?php echo prism_icon( 'location', 15, false, 'line' ) . esc_html( $place ); ?></div>
     <?php endif; ?>
     <footer class="note-interactions prism-ui" data-note="<?php echo $id; ?>"
         data-nonce="<?php echo esc_attr( wp_create_nonce( 'prism_note_' . $id ) ); ?>"
