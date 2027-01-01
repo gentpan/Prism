@@ -39,7 +39,7 @@ $entries = get_posts( [
 $days = $months = [];
 foreach ( $entries as $entry ) {
     $stamp = substr( $entry->post_date, 0, 10 );
-    $days[ $stamp ] = ( $days[ $stamp ] ?? 0 ) + 1;
+    $days[ $stamp ]['文章'][] = [ get_the_title( $entry ) ?: '无标题', get_permalink( $entry ) ];
     $months[ substr( $stamp, 0, 7 ) ][] = $entry;
 }
 $archive_url = get_permalink();

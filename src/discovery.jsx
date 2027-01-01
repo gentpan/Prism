@@ -102,8 +102,6 @@ export function watchSubscriptions(){
     const page=document.querySelector('.subscription-page')
     const stream=page?.querySelector('[data-subscriptions]')
     if(!stream)return
-    const form=stream.querySelector('form')
-    form.onchange=()=>form.requestSubmit()
     const controller=new AbortController()
     const {signal}=controller
     let pending=false
@@ -118,7 +116,7 @@ export function watchSubscriptions(){
             const doc=new DOMParser().parseFromString(await response.text(),'text/html')
             const next=doc.querySelector('[data-subscriptions]')
             if(!next || signal.aborted || stream.contains(document.activeElement))return
-            for(const selector of ['.archive-intro dl','.subscription-status','.subscription-cards','.subscription-pages','.showcase-empty']){
+            for(const selector of ['.archive-intro dl','.subscription-cards','.subscription-pages','.showcase-empty']){
                 const old=page.querySelector(selector),fresh=doc.querySelector(selector)
                 if(!fresh)old?.remove()
                 else if(!old)stream.append(fresh)

@@ -1,6 +1,6 @@
 ;(() => {
     let active, popup, timer, fixed = false, ignoreFocus = false
-    const cell = '.ac-grid [data-day]'
+    const cell = '.ac-grid [data-day],.archive-day[data-day]'
     const $ = (selector, root = document) => root.querySelector(selector)
     function close(restore = false) {
         clearTimeout(timer)
@@ -22,7 +22,9 @@
         const w = popup.offsetWidth, h = popup.offsetHeight
         const x = Math.min(Math.max(10, box.left + (box.width - w) / 2), innerWidth - w - 10)
         const above = box.top > h + 15 || box.bottom + h + space + 8 > innerHeight
-        const y = above ? box.top - h - 7 : box.bottom + 7
+        // The weekly grid has only a few pixels between adjacent days.
+        const gap = active.matches('.archive-day') ? 3 : 7
+        const y = above ? box.top - h - gap : box.bottom + gap
         popup.style.left = x + 'px'
         popup.style.top = Math.max(8, Math.min(innerHeight - h - space, y)) + 'px'
     }
@@ -48,7 +50,9 @@
         else rows.textContent = '暂无发布'
         $('button', popup).onclick = () => close(true)
         active.setAttribute('aria-expanded', 'true')
-        $('#prism-content').append(popup)
+        // Year changes replace the archive results without reloading the page.
+        const container = active.closest('.archive-results') || $('#prism-content')
+        container.append(popup)
         place()
     }
     let clock
@@ -67,11 +71,12 @@
         refresh()
         clock = setInterval(refresh,60000)
     }
-    document.addEventListener('pointerover', event => {
+    // Removing a popup can fire pointerover on the day underneath a stationary pointer.
+    document.addEventListener('pointermove', event => {
+        if (active && !active.isConnected) close()
         if (event.pointerType === 'touch' || fixed) return
         if (popup?.contains(event.target)) return clearTimeout(timer)
-        const button = event.target.closest(cell)
-        if (button) show(button, false)
+        if (event.target.matches(cell)) show(event.target, false)
     })
     document.addEventListener('pointerout', event => {
         if (fixed || !active || event.pointerType === 'touch') return
@@ -87,6 +92,12 @@
     document.addEventListener('click', event => {
         const button = event.target.closest(cell)
         if (!button) return
+        if (button.matches('a')) {
+            // Keep native day links. A first tap previews the day on touchscreens.
+            const touch = event.pointerType === 'touch' || (event.detail && matchMedia('(hover:none)').matches)
+            if (!touch || (button === active && fixed)) return close()
+            event.preventDefault()
+        }
         if (button === active && fixed) return close()
         show(button, true)
         if (event.detail === 0) $('button', popup).focus({preventScroll:true})
@@ -105,16 +116,26 @@
         if (popup?.contains(event.target) && event.key === 'Tab' && !event.shiftKey &&
             event.target === [...popup.querySelectorAll('button,a')].at(-1)) close(true)
         if (!event.target.matches(cell)) return
+        const map = event.target.closest('.archive-map')
+        if (map && event.key === ' ') {
+            event.preventDefault()
+            show(event.target, true)
+            $('button', popup).focus({preventScroll:true})
+            return
+        }
         const grid = event.target.parentElement
-        const buttons = [...grid.children]
-        const row = getComputedStyle(grid).gridTemplateColumns.split(' ').length
+        const buttons = map ? [...map.querySelectorAll(cell)] : [...grid.children]
+        const row = map ? 1 : getComputedStyle(grid).gridTemplateColumns.split(' ').length
+        const column = map ? 7 : 1
         const i = buttons.indexOf(event.target)
-        const next = {ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-row,ArrowDown:i+row,End:buttons.length-1,Home:0}[event.key]
+        const next = {ArrowLeft:i-column,ArrowRight:i+column,ArrowUp:i-row,ArrowDown:i+row,End:buttons.length-1,Home:0}[event.key]
         if (next === undefined) return
         event.preventDefault()
         if (!buttons[next]) return
-        event.target.tabIndex = -1
-        buttons[next].tabIndex = 0
+        if (!map) {
+            event.target.tabIndex = -1
+            buttons[next].tabIndex = 0
+        }
         buttons[next].focus()
     })
     document.addEventListener('scroll', event => {

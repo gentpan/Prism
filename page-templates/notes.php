@@ -34,16 +34,21 @@ if ( ! $fragment ) :
         $types = prism_note_types();
         $placeholders = implode( ',', array_fill( 0, count( $types ), '%s' ) );
         $daily = $wpdb->get_results( $wpdb->prepare(
-            "SELECT DATE(post_date) AS stamp, COUNT(*) AS amount FROM $wpdb->posts
+            "SELECT ID, DATE(post_date) AS stamp, post_content FROM $wpdb->posts
              WHERE post_type IN ($placeholders) AND post_status = 'publish' AND post_password = ''
-               AND post_date >= %s AND post_date < %s GROUP BY DATE(post_date)",
+               AND post_date >= %s AND post_date < %s ORDER BY post_date DESC, ID DESC",
             array_merge( $types, [ $first->format( 'Y-m-d' ), $today->modify( '+1 day' )->format( 'Y-m-d' ) ] )
         ) );
-        $days = array_map( 'intval', array_column( $daily, 'amount', 'stamp' ) ); ?>
+        $days = [];
+        foreach ( $daily as $item ) {
+            $days[ $item->stamp ]['说说'][] = [
+                prism_note_summary( $item ), add_query_arg( 'show_note', $item->ID, $url ),
+            ];
+        } ?>
         <section class="archive-activity note-calendar" aria-label="说说日历">
             <div class="archive-heading">
                 <h2><?php echo prism_icon( 'calendar', 21, false, 'line' ); ?>说说日历</h2>
-                <span>近一年 · <?php echo count( $days ); ?> 天 · <?php echo array_sum( $days ); ?> 条</span>
+                <span>近一年 · <?php echo count( $days ); ?> 天 · <?php echo count( $daily ); ?> 条</span>
             </div>
             <?php prism_activity_map( $first, 365, $days, $url ); ?>
         </section>
@@ -51,7 +56,7 @@ if ( ! $fragment ) :
     <?php endif; ?>
     <?php echo $body; ?>
     <?php if ( ! $locked && ( $keyword || $filter_day ) ) : ?>
-        <div class="note-filter"><strong><?php echo esc_html( $filter_day ? $filter_day->format( 'Y年n月j日' ) : '#' . $keyword ); ?></strong>
+        <div class="note-filter"><strong><?php echo esc_html( $filter_day ? prism_calendar_date( $filter_day ) : '#' . $keyword ); ?></strong>
             <a href="<?php echo esc_url( $url ); ?>">全部说说 ↗</a>
         </div>
     <?php endif; ?>

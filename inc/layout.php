@@ -57,7 +57,8 @@ add_action( 'pre_get_posts', static function ( $query ) {
 
 add_action( 'wp_enqueue_scripts', static function () {
     if ( PRISM_PACKED ) return;
-    if ( is_home() && ! is_paged() && ! has_action( 'prism_home_hero' ) ) {
+    $calendar = is_page() && in_array( prism_page_template(), [ 'page-templates/archives.php', 'page-templates/notes.php' ], true );
+    if ( $calendar || ( is_home() && ! is_paged() && ! has_action( 'prism_home_hero' ) ) ) {
         $file = 'assets/css/home-hero.css';
         wp_enqueue_style( 'prism-home-hero', get_theme_file_uri( $file ), [ 'prism' ], filemtime( get_theme_file_path( $file ) ) );
     }
@@ -100,6 +101,10 @@ function prism_note_age( $published ) {
     return intdiv( $elapsed, DAY_IN_SECONDS ) . ' 天前';
 }
 
+function prism_calendar_date( $day ) {
+    return wp_date( get_option( 'date_format' ), $day->getTimestamp(), $day->getTimezone() );
+}
+
 function prism_home_activity( $notes_url ) {
     global $wpdb;
     $today = current_datetime()->setTime( 0, 0 );
@@ -107,10 +112,9 @@ function prism_home_activity( $notes_url ) {
     $after = $start->format( 'Y-m-d 00:00:00' );
     $before = $today->format( 'Y-m-d 23:59:59' );
     $days = [];
-    $date_format = get_option( 'date_format' );
     for ( $date = $start; $date <= $today; $date = $date->modify( '+1 day' ) ) {
         $days[ $date->format( 'Y-m-d' ) ] = [
-            'date' => wp_date( $date_format, $date->getTimestamp(), $date->getTimezone() ),
+            'date' => prism_calendar_date( $date ),
             '文章' => [], '说说' => [],
         ];
     }
@@ -148,6 +152,7 @@ function prism_activity_map( $first, $length, $days, $notes_url = '' ) {
     $offset = (int) $first->format( 'N' ) - 1;
     $weeks = (int) ceil( ( $offset + $length ) / 7 );
     $split = 182 - $offset;
+    $kind = $notes_url ? '说说' : '文章';
     ?>
         <div class="archive-map" style="--weeks:<?php echo $weeks; ?>">
             <?php foreach ( [ 0, $split ] as $start ) :
@@ -159,18 +164,25 @@ function prism_activity_map( $first, $length, $days, $notes_url = '' ) {
                     <?php for ( $i = $start; $i < $end; ++$i ) :
                         $day = $first->modify( "+$i days" );
                         $key = $day->format( 'Y-m-d' );
-                        $count = $days[ $key ] ?? 0;
+                        $count = count( $days[ $key ][ $kind ] ?? [] );
                         $col = intdiv( $i + $offset, 7 ) + 1;
                         $row = ( $i + $offset ) % 7 + 2;
-                        $label = $day->format( 'Y年n月j日' ) . ' · ' . $count . ( $notes_url ? ' 条说说' : ' 篇' );
                         $level = min( 4, $count );
                         if ( ( '01' === $day->format( 'd' ) && $end - $i >= 7 ) || ( 0 === $i && (int) $day->format( 'd' ) <= 10 ) ) : ?>
                             <span class="archive-month" style="--col:<?php echo $col; ?>"><?php echo $day->format( 'n' ); ?>月</span>
                         <?php endif; ?>
-                        <?php if ( $count ) : ?>
-                            <a class="archive-day" href="<?php echo esc_url( $notes_url ? add_query_arg( 'note_day', $key, $notes_url ) : '#archive-day-' . $key ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" data-tip="<?php echo esc_attr( $label ); ?>" data-level="<?php echo $level; ?>" style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></a>
-                        <?php else : ?>
-                            <span aria-hidden="true" class="archive-day" data-level="<?php echo $key > $today ? 'future' : '0'; ?>" <?php if ( $key <= $today ) : ?>data-tip="<?php echo esc_attr( $label ); ?>"<?php endif; ?> style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></span>
+                        <?php if ( $key > $today ) : ?>
+                            <span aria-hidden="true" class="archive-day" data-level="future" style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></span>
+                        <?php else :
+                            $date = prism_calendar_date( $day );
+                            $label = $date . ' · ' . $count . ( $notes_url ? ' 条说说' : ' 篇' );
+                            if ( $count ) :
+                                $href = $notes_url ? add_query_arg( 'note_day', $key, $notes_url ) : '#archive-day-' . $key;
+                                ?>
+                                <a class="archive-day" href="<?php echo esc_url( $href ); ?>" data-day="<?php echo esc_attr( $key ); ?>" data-date="<?php echo esc_attr( $date ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" aria-haspopup="dialog" data-level="<?php echo $level; ?>" style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></a>
+                            <?php else : ?>
+                                <button class="archive-day" type="button" tabindex="-1" data-day="<?php echo esc_attr( $key ); ?>" data-date="<?php echo esc_attr( $date ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" aria-haspopup="dialog" data-level="0" style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></button>
+                            <?php endif; ?>
                         <?php endif; ?>
                     <?php endfor; ?>
                     </div>
@@ -178,6 +190,7 @@ function prism_activity_map( $first, $length, $days, $notes_url = '' ) {
             <?php endforeach; ?>
         </div>
     <?php
+    get_template_part( 'template-parts/calendar-popup', null, [ 'days' => $days ] );
 }
 
 // Footer.

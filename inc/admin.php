@@ -173,7 +173,9 @@ function prism_subscriptions_admin() {
         <?php foreach ( $sources as $id => $source ) :
             $cache = prism_subscription_cache( $id, $source );
             $status = ! empty( $cache['success'] ) ? '已同步' : '等待同步';
+            if ( ! empty( $cache['fallback'] ) ) $status = $cache['fallback'];
             if ( ! empty( $cache['error'] ) ) $status = $cache['error'];
+            if ( wp_next_scheduled( 'prism_retry_source', [ $id ] ) ) $status .= '，等待重试';
             if ( wp_next_scheduled( 'prism_sync_source', [ $id ] ) ) $status = '排队中';
             ?>
             <tr><td><?php echo esc_html( $source['name'] ); ?></td>
