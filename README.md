@@ -75,4 +75,4 @@ npm run package
 
 ## 许可
 
-Prism 主题代码采用 [GPL-2.0-or-later](LICENSE)。随附的图标、字体和组件保留各自的[许可与署名](assets/licenses/)，其中包含 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) 和 Kubai 图标。图标用于主题界面，请遵循其各自的分发条款。
+Prism 主题代码采用 [GPL-2.0-or-later](LICENSE)。随附的图标、字体和组件保留各自的[许可与署名](assets/licenses/)，其中包含 [Liquid Glass UI](https://github.com/gentpan/liquidglass) 和 西风自己画的图标。图标用于主题界面，请遵循其各自的分发条款。
