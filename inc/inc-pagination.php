@@ -15,7 +15,7 @@ function prism_pagination( $comments = false ) {
         'mid_size'     => 1,
         'prev_text'    => '<span>上一页</span>',
         'next_text'    => '<span>下一页</span>',
-        'add_fragment' => $comments ? '#discussion' : '#articles',
+        'add_fragment' => $comments ? '#discussion' : '',
         'echo'         => false,
     ];
     $links = $comments ? paginate_comments_links( $args ) : paginate_links( $args );
