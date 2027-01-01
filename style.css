@@ -1,6 +1,6 @@
 /*
 Theme Name: Prism · 棱镜
-Version: 0.0.3
+Version: 0.0.4
 Theme URI: https://github.com/gentpan/Prism
 Update URI: https://github.com/gentpan/Prism
 Description: 独立的中文博客主题，配有液态玻璃导航、文章视图切换与自适应阅读版面。
@@ -1154,7 +1154,8 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 .note-form textarea{height:104px;min-height:88px}
 .note-replies [aria-live]{font-size:14px;color:var(--soft)}
 .note-replies :is(a,button:not([data-glass-host],[data-glass-slide])){color:var(--blue)}
-.note-replies [aria-live]>:is(button,span){display:block;margin-top:14px}
+.note-replies .note-more{display:flex;align-items:center;gap:6px;margin:14px auto 0;min-height:32px}
+.note-more .loading-ring{width:15px;height:15px}
 .note-reply{margin-top:18px;color:var(--ink)}
 .note-reply+.note-reply{padding-top:16px;border-top:1px solid var(--line)}
 .note-reply time{margin-left:12px;color:var(--soft);font-size:12px;white-space:nowrap}

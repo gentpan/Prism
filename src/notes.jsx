@@ -105,8 +105,10 @@ function NoteActions({site,card}){
     // Mount on first open, then keep unsent text when the card is collapsed.
     const [open,setOpen]=useState(null)
     const [discussion,setDiscussion]=useState({rows:[],count:Number(card.comments)})
-    const [loading,setLoading]=useState(false)
-    const [error,setError]=useState('')
+    const [pending,setPending]=useState(null)
+    const [retryOffset,setRetryOffset]=useState(null)
+    const loading=pending!==null
+    const opening=open && pending===0
     const request=useRef(0)
     const canComment=card.open==='1'
     const likeLabel=vote.liked?'取消点赞':'点赞'
@@ -127,22 +129,22 @@ function NoteActions({site,card}){
     }
     function posted(next){
         request.current++
-        setLoading(false)
-        setError('')
+        setPending(null)
+        setRetryOffset(null)
         setDiscussion(next)
     }
     async function load(offset){
         const seq=++request.current
-        setLoading(true)
-        setError('')
+        setPending(offset)
+        setRetryOffset(null)
         try{
             const next=await interact({offset})
             if(seq!==request.current)return
             const rows=offset?[...discussion.rows,...next.rows.filter(row=>!discussion.rows.some(old=>old.id===row.id))]:next.rows
             setDiscussion({...next,rows})
         }catch{
-            if(seq===request.current)setError('评论加载失败，点击重试')
-        }finally{if(seq===request.current)setLoading(false)}
+            if(seq===request.current)setRetryOffset(offset)
+        }finally{if(seq===request.current)setPending(null)}
     }
     return <>
         <div className="note-buttons">
@@ -157,11 +159,11 @@ function NoteActions({site,card}){
             </button>
             {(canComment || discussion.count>0) && <button type="button" className="note-comment"
                 title={open?'收起评论':'展开评论'} aria-controls={'replies-'+note} aria-expanded={!!open}
-                aria-label={(open?'收起评论':'展开评论')+'，'+discussion.count+' 条'} onClick={()=>{
+                aria-busy={!!opening} aria-label={opening?'正在加载评论，点击收起':(open?'收起评论':'展开评论')+'，'+discussion.count+' 条'} onClick={()=>{
                     if(!open)load(0)
                     setOpen(!open)
                 }}>
-                <MessageCircle aria-hidden="true"/>{discussion.count>0 && discussion.count}
+                {opening?<LoadingRing/>:<MessageCircle aria-hidden="true"/>}{discussion.count>0 && discussion.count}
             </button>}
         </div>
         <section id={'replies-'+note} className="note-replies" aria-label="说说评论" hidden={!open}>
@@ -172,8 +174,12 @@ function NoteActions({site,card}){
                         <strong>{row.name}</strong><time>{row.date}</time>
                         <p>{row.text}</p>
                     </div>)}
-                    {loading?<span role="status">正在加载评论…</span>:(error || discussion.more) &&
-                        <button type="button" onClick={()=>load(discussion.rows.length)}>{error || '查看更多评论'}</button>}
+                    {!opening && (retryOffset!==null || discussion.more) &&
+                        <button type="button" className="note-more" disabled={loading} aria-busy={loading}
+                            onClick={()=>load(retryOffset ?? discussion.rows.length)}>
+                            {loading && <LoadingRing/>}
+                            {retryOffset!==null?'评论加载失败，点击重试':'查看更多评论'}
+                        </button>}
                 </div>
             </>}
         </section>
