@@ -33,7 +33,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { drawAround, drawDom, textBehind } from './dom-snapshot'
+import { drawAround, drawDom, isClean, textBehind } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
 import { faceOf, useGlassSurface, type GlassSurface } from './glass-surface'
 import { SPRINGS, clamp, getGlassEngine, lerp, rgbCss, settled, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
@@ -114,10 +114,10 @@ export function paintOptions(
     const r = el.getBoundingClientRect()
     const x = r.left - o.left
     const y = r.top - o.top
-    // Local menu artwork keeps its original colours while the glass slides over it.
+    // Packaged themes inline the SVGs as data URLs. Check canvas readability for both forms.
     if (el instanceof HTMLImageElement && el.classList.contains('prism-icon')) {
       if (!el.complete) el.addEventListener('load', redraw, {once:true})
-      else if (el.naturalWidth && new URL(el.src).origin === location.origin) {
+      else if (el.naturalWidth && isClean(el, el.currentSrc || el.src)) {
         for (const ctx of [back, front]) {
           if (!ctx) continue
           ctx.save()

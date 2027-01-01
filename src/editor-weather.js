@@ -5,7 +5,8 @@ import {query,localWeather,locateWeather} from './weather'
     const {labels}=prismWeather
     const empty={kind:'',temperature:'',provider:''}
     const key='_prism_weather'
-    function Weather({value,onChange}){
+    const placeKey='_prism_note_place'
+    function Weather({value,place,onChange}){
         const [city,setCity]=useState('')
         const [places,setPlaces]=useState([])
         const [pending,setPending]=useState(false)
@@ -27,10 +28,11 @@ import {query,localWeather,locateWeather} from './weather'
             status(results.length?'选择城市获取天气。':'没有匹配的城市，请换个名称。')
         }
         async function forecast(coords){
-            onChange(await (coords?localWeather(coords):locateWeather()))
+            const result=coords ? {place:coords.name,weather:await localWeather(coords)} : await locateWeather(!place.trim())
+            onChange(result.weather || value,place.trim()?place:result.place || '')
             setCity('')
             setPlaces([])
-            status('已填入当前天气，保存说说后生效。')
+            status(result.message || '已更新，请确认公开地点后保存。')
         }
         async function locate(){
             if(!navigator.geolocation || !window.isSecureContext){
@@ -39,9 +41,11 @@ import {query,localWeather,locateWeather} from './weather'
             }
             await forecast()
         }
-        const manual=change=>{status('');onChange({...value,...change,provider:''})}
+        const manual=change=>{status('');onChange({...value,...change,provider:''},place)}
         const button=(text,click,disabled=false)=>h('button',{type:'button',className:'button',onClick:click,disabled:pending||disabled},text)
         return h('div',{className:'prism-editor-fields prism-note-weather'},
+            h('label',null,'公开地点',h('input',{type:'text',maxLength:80,placeholder:'选填，可修改或清空',value:place,
+                disabled:pending,onChange:e=>{status('');onChange(value,e.target.value)}})),
             h('div',{className:'prism-weather-fields'},
                 h('label',null,'天气状况',h('select',{value:value.kind,disabled:pending,
                     onChange:e=>e.target.value?manual({kind:e.target.value}):manual(empty)},
@@ -59,20 +63,20 @@ import {query,localWeather,locateWeather} from './weather'
             message && h('p',{role:'status'},message),
             places.length>0 && h('div',{className:'prism-weather-results'},...places.map(place=>
                 h('button',{key:place.id,type:'button',className:'button-link',disabled:pending,onClick:()=>run(()=>forecast(place))},
-                    [...new Set([place.name,place.admin1,place.country].filter(Boolean))].join(' · ')))),
-            h('p',null,'查询时会将城市名或取整到 0.1° 的坐标发给 ',
-                h('a',{href:'https://open-meteo.com/en/terms',target:'_blank',rel:'noopener noreferrer'},'Open-Meteo'),
-                '。免费接口仅限非商业用途。站点不保存位置。')
+                    [...new Set([place.name,place.admin1,place.country].filter(Boolean))].join(' · '))))
         )
     }
     function Block(){
-        const value=wp.data.useSelect(select=>select('core/editor').getEditedPostAttribute('meta')?.[key],[])
-        return h(wp.editor.PluginDocumentSettingPanel,{name:'snapshot',title:'天气'},
-            h(Weather,{value:value||empty,onChange:next=>wp.data.dispatch('core/editor').editPost({meta:{[key]:next}})}))
+        const meta=wp.data.useSelect(select=>select('core/editor').getEditedPostAttribute('meta'),[])
+        return h(wp.editor.PluginDocumentSettingPanel,{name:'snapshot',title:'地点与天气'},
+            h(Weather,{value:meta?.[key]||empty,place:meta?.[placeKey]??prismWeather.place,
+                onChange:(next,label)=>wp.data.dispatch('core/editor').editPost({meta:{[key]:next,[placeKey]:label}})}))
     }
     function Classic(){
         const [value,setValue]=useState(prismWeather.value)
-        return h(wp.element.Fragment,null,h(Weather,{value,onChange:setValue}),
+        const [place,setPlace]=useState(prismWeather.place)
+        return h(wp.element.Fragment,null,h(Weather,{value,place,onChange:(next,label)=>{setValue(next);setPlace(label)}}),
+            h('input',{type:'hidden',name:'prism_note_place',value:place}),
             ...Object.entries(value).map(([field,v])=>h('input',{type:'hidden',key:field,name:'prism_weather['+field+']',value:v})))
     }
     if(prismWeather.block)wp.plugins.registerPlugin('prism-note-weather',{render:Block})

@@ -7,8 +7,7 @@ if ( is_404() ) {
 } elseif ( is_home() ) {
     prism_render( 'home' );
 } elseif ( is_page() ) {
-    $slug = get_page_template_slug();
-    if ( 'archive-list.php' === $slug ) $slug = 'page-templates/archives.php';
+    $slug = prism_page_template();
     prism_render( isset( PRISM_PAGE_TEMPLATES[ $slug ] ) ? substr( $slug, 0, -4 ) : 'page' );
 } elseif ( is_singular() ) {
     prism_render( 'single' );

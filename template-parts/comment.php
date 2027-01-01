@@ -1,7 +1,8 @@
 <?php
 // Walker_Comment closes each list item after its nested replies.
 $prism_item = $args['comment'];
-$prism_owner = $prism_item->user_id && (int) $prism_item->user_id === (int) get_post_field( 'post_author', $prism_item->comment_post_ID );
+$prism_admin = $prism_item->user_id && user_can( $prism_item->user_id, 'manage_options' );
+$prism_friend = prism_comment_friend( $prism_item->comment_author_url );
 $prism_initial = wp_html_excerpt( get_comment_author( $prism_item ), 1 );
 $prism_parent = $prism_item->comment_parent ? get_comment( $prism_item->comment_parent ) : null;
 $prism_details = apply_filters( 'prism_comment_details', [], $prism_item );
@@ -22,8 +23,16 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
                 <?php echo get_avatar( $prism_item, $args['args']['avatar_size'], 'blank', '', [ 'loading' => 'lazy' ] ); ?>
             </div>
             <div class="comment-info">
-                <strong><?php echo get_comment_author_link( $prism_item ); ?></strong>
-                <?php if ( $prism_owner ) : ?><span class="owner-label">作者</span><?php endif; ?>
+                <strong>
+                    <?php echo get_comment_author_link( $prism_item ); ?>
+                    <?php if ( $prism_admin ) : ?>
+                        <span class="comment-badge is-admin" role="img" aria-label="管理员" title="管理员"></span>
+                    <?php endif; ?>
+                    <?php if ( $prism_friend ) :
+                        $prism_label = '友链网站 · ' . $prism_friend; ?>
+                        <span class="comment-badge is-friend" role="img" aria-label="<?php echo esc_attr( $prism_label ); ?>" title="<?php echo esc_attr( $prism_label ); ?>"></span>
+                    <?php endif; ?>
+                </strong>
                 <a class="comment-time" href="<?php echo esc_url( get_comment_link( $prism_item ) ); ?>">
                     <time datetime="<?php comment_time( 'c' ); ?>"><?php echo esc_html( get_comment_date( 'Y.m.d' ) . ' ' . get_comment_time( 'H:i' ) ); ?></time>
                 </a>
@@ -35,10 +44,10 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
             </div>
         </header>
         <div class="comment-content">
-            <?php if ( $prism_parent && '1' === $prism_parent->comment_approved ) : ?>
-                <a class="in-reply-to" href="<?php echo esc_url( get_comment_link( $prism_parent ) ); ?>">回复 <?php echo esc_html( get_comment_author( $prism_parent ) ); ?></a>
-            <?php endif; ?>
             <?php if ( '0' === $prism_item->comment_approved ) : ?><p class="awaiting">你的评论正在等待审核。</p><?php endif; ?>
+            <?php if ( $prism_parent && '1' === $prism_parent->comment_approved && $prism_parent->comment_post_ID === $prism_item->comment_post_ID ) : ?>
+                <span class="in-reply-to"><a href="<?php echo esc_url( get_comment_link( $prism_parent ) ); ?>" title="<?php echo esc_attr( wp_html_excerpt( get_comment_text( $prism_parent ), 180, '…' ) ); ?>">@<?php echo esc_html( get_comment_author( $prism_parent ) ); ?></a></span>
+            <?php endif; ?>
             <div class="comment-copy"><?php comment_text( $prism_item, $args['args'] ); ?></div>
         </div>
         <?php if ( $prism_edit || $prism_reply ) : ?>

@@ -5,8 +5,8 @@
 #prism-webp [role=status]{flex:1 1 12em;min-width:0;font-size:13px;line-height:1.6}
 #prism-webp .prism-webp-pause{margin-left:auto}
 #prism-webp p{color:#50575e;margin:10px 0 0;font-size:13px;line-height:1.6}
-#prism-webp summary{color:var(--wp-admin-theme-color,#2271b1);cursor:pointer}
+#prism-webp summary{color:var(--prism-blue);cursor:pointer}
 #prism-webp details{margin-top:8px}
 #prism-webp ul{max-height:180px;overflow:auto;overflow-wrap:anywhere;margin-bottom:0}
 #prism-webp .prism-webp-meter{height:4px;background:#e6e6e6;margin-top:12px}
-#prism-webp .prism-webp-meter div{height:100%;width:0;background:var(--wp-admin-theme-color,#2271b1)}
+#prism-webp .prism-webp-meter div{height:100%;width:0;background:var(--prism-blue)}

@@ -2,8 +2,10 @@ import {enhanceDiscovery} from './discovery'
 import {enhanceShowcase} from './showcase'
 import {Field} from '@ui-sdk/react/field'
 import {createInputController} from '@ui-sdk/react/input'
-import {Folder,UserRound,Mail,Globe,Pencil,ChevronUp,UserRoundX,IdCard,LogOut,ShieldCheck,BadgeCheck} from 'lucide-react'
-import {useLayoutEffect,useState} from 'react'
+import {Folder,UserRound,Mail,Globe,Pencil,X,UserRoundX,IdCard,LogOut,ShieldCheck,BadgeCheck} from 'lucide-react'
+import {useLayoutEffect,useRef,useState} from 'react'
+import {createPortal} from 'react-dom'
+import {LoadingRing} from './loading'
 import {GlassButton} from './glass/glass-button'
 import {commentGlass} from './optics'
 import {GlassTooltip} from './glass/glass-tooltip'
@@ -63,32 +65,103 @@ function enhanceAccount(form,mount){
     mount(holder).render(<RoleLabel member admin={account.classList.contains('is-admin')}/>)
     const tools=account.querySelector('.identity-tools')
     tools.classList.add('prism-ui')
-    const controls=[...tools.querySelectorAll('a')].map((a,i)=>({href:a.href,label:a.getAttribute('aria-label'),Icon:i?LogOut:IdCard}))
-    mount(tools).render(<>{controls.map(({href,label,Icon})=>
-        <GlassTooltip key={label}>
-            <GlassButton {...commentGlass} asChild aria-label={label}>
-                <a href={href} data-no-pjax=""><Icon/></a>
-            </GlassButton>
-        </GlassTooltip>)}</>)
+    const [profile,logout]=tools.querySelectorAll('a')
+    mount(tools).render(<>
+        {tools.dataset.endpoint
+            ? <ProfileEditor account={account} config={tools.dataset}/>
+            : <GlassTooltip><GlassButton {...commentGlass} asChild aria-label="个人资料">
+                <a href={profile.href} data-no-pjax=""><IdCard/></a>
+            </GlassButton></GlassTooltip>}
+        <GlassTooltip><GlassButton {...commentGlass} asChild aria-label="退出登录">
+            <a href={logout.href} data-no-pjax=""><LogOut/></a>
+        </GlassButton></GlassTooltip>
+    </>)
+}
+
+function fillVisitor(form,values){
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set
+    for(const name of Object.keys(guestFields)){
+        const input=form.elements[name]
+        if(!input)continue
+        setter.call(input,values[name] || '')
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+}
+
+function ProfileEditor({form,account,config,onApplied}){
+    const modal=useRef(null)
+    const [busy,setBusy]=useState(false)
+    const [error,setError]=useState('')
+    function show(){
+        const inputs=modal.current.querySelector('form').elements
+        inputs.author.value=form?form.elements.author.value:account.querySelector('strong').textContent
+        inputs.url.value=form?form.elements.url.value:config.website
+        if(form)inputs.email.value=form.elements.email.value
+        setError('')
+        modal.current.showModal()
+        inputs.author.focus()
+    }
+    async function apply(e){
+        e.preventDefault()
+        e.stopPropagation()
+        if(busy)return
+        const data=Object.fromEntries(new FormData(e.currentTarget))
+        data.author=data.author.trim()
+        data.url=websiteAddress(data.url)
+        if(!data.author)return setError('请填写昵称。')
+        if(data.url && !/^https?:\/\/[^/]/i.test(data.url))return setError('请检查网址格式。')
+        if(form){
+            fillVisitor(form,data)
+            onApplied(data.author)
+        }else{
+            setBusy(true)
+            setError('')
+            try{
+                const response=await fetch(config.endpoint,{
+                    method:'POST',mode:'same-origin',redirect:'error',
+                    headers:{'Content-Type':'application/json','X-WP-Nonce':config.nonce},
+                    body:JSON.stringify({name:data.author,nickname:data.author,url:data.url})
+                })
+                const user=await response.json()
+                if(!response.ok || !user.name)return setError(user.message || '无法保存个人资料。')
+                if(!modal.current)return
+                account.querySelector('strong').textContent=user.name
+                account.querySelector('.identity-face').firstChild.textContent=Array.from(user.name)[0]
+                config.website=user.url || ''
+            }catch{
+                return setError('无法保存个人资料，请检查网络或重新登录。')
+            }finally{setBusy(false)}
+        }
+        modal.current.close()
+    }
+    return <>
+        <GlassTooltip><GlassButton {...commentGlass} type="button" aria-label="修改资料" aria-haspopup="dialog" onClick={show}><Pencil/></GlassButton></GlassTooltip>
+        {createPortal(<dialog ref={modal} className="comment-dialog profile-dialog" aria-label="修改资料"
+            onCancel={e=>{if(busy)e.preventDefault()}}>
+            <form className="comment-sheet" onSubmit={apply}>
+                <header><h2>修改资料</h2>
+                    <div className="prism-ui"><GlassButton {...commentGlass} type="button" className="tool" aria-label="关闭" disabled={busy} onClick={()=>modal.current.close()}><X/></GlassButton></div>
+                </header>
+                {Object.entries(guestFields).map(([name,{label,type,maxLength,autoComplete}])=>
+                    (form || name!=='email') && <label key={name}>{label}
+                        <input name={name} type={type} maxLength={maxLength} autoComplete={autoComplete}
+                            required={name==='author' || !!form?.elements[name]?.required} readOnly={busy}/>
+                    </label>)}
+                {error && <p role="alert">{error}</p>}
+                <button type="submit" disabled={busy}>{busy?<LoadingRing/>:form?'确认':'保存修改'}</button>
+            </form>
+        </dialog>,document.body)}
+    </>
 }
 
 export function VisitorIdentity({form,saved,compact=false}){
     const [name,setName]=useState('')
-    const [open,setOpen]=useState(true)
-    function toggle(expand){
-        if(!expand){
-            const invalid=form.querySelector('.prism-field input:invalid')
-            if(invalid){invalid.reportValidity();return}
-            setName(form.elements.author.value.trim() || '朋友')
-        }
-        setOpen(expand)
-        form.toggleAttribute('data-known-visitor',!expand)
-    }
     useLayoutEffect(()=>{
         if(!saved || !form.elements.author || form.querySelector('.prism-field input:invalid'))return
-        toggle(false)
+        setName(form.elements.author.value.trim() || '朋友')
+        form.setAttribute('data-known-visitor','')
         const reveal=event=>{
-            if(event.target.closest('.prism-field'))toggle(true)
+            if(event.target.closest('.prism-field')){form.removeAttribute('data-known-visitor');setName('')}
         }
         form.addEventListener('invalid',reveal,true)
         document.addEventListener('prism:forget-visitor',resetIdentity)
@@ -100,14 +173,8 @@ export function VisitorIdentity({form,saved,compact=false}){
     function resetIdentity(event){
         // Keep drafts in other cards. Clear only the previously filled profile.
         if(event.detail!==form && !form.hasAttribute('data-known-visitor'))return
-        toggle(true)
-        for(const id of Object.keys(guestFields)){
-            const input=form.elements[id]
-            if(!input)continue
-            const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set
-            setter.call(input,'')
-            input.dispatchEvent(new Event('input',{bubbles:true}))
-        }
+        form.removeAttribute('data-known-visitor')
+        fillVisitor(form,{})
         setName('')
     }
     function forget(){
@@ -124,11 +191,8 @@ export function VisitorIdentity({form,saved,compact=false}){
             <span className="identity-badge prism-ui"><RoleLabel/></span>
         </div>
         <div className="identity-tools prism-ui">
-            {open && <GlassTooltip><GlassButton {...commentGlass} type="button" aria-label="清除本机保存的资料" onClick={forget}><UserRoundX/></GlassButton></GlassTooltip>}
-            <GlassTooltip><GlassButton {...commentGlass} type="button" aria-expanded={open} aria-label={open?'收起资料':'修改资料'}
-                onClick={()=>toggle(!open)}>
-                {open?<ChevronUp/>:<Pencil/>}
-            </GlassButton></GlassTooltip>
+            <ProfileEditor form={form} onApplied={setName}/>
+            <GlassTooltip><GlassButton {...commentGlass} type="button" aria-label="清除本机保存的资料" onClick={forget}><UserRoundX/></GlassButton></GlassTooltip>
         </div>
     </div>
 }
@@ -218,6 +282,115 @@ export function enhanceContent(mount){
             {input.type==='email' && <GlassInputError className="field-hint" match="typeMismatch">请检查邮箱格式</GlassInputError>}
         </Field>)
     }
-    mount(visitor).render(<VisitorIdentity form={form} saved={saved}/>)
+    const profile=mount(visitor)
+    profile.render(<VisitorIdentity form={form} saved={saved}/>)
+    form.addEventListener('prism:posted',()=>{
+        profile.render(<VisitorIdentity form={form} saved={savedCommenter(commentCookies(form))}/>)
+    })
     return completeWebsite
+}
+
+// Decorate text links only. Keep the original href, target and click behavior.
+export function articleLinks(){
+    const body=document.querySelector('.single-post .article-body > .prose')
+    if(!body)return
+    const destinations=new Map()
+    for(const link of body.querySelectorAll('a[href]')){
+        if(!link.textContent.trim() || link.closest('pre,code,.wp-block-file,.wp-block-button,[data-no-link-preview],[data-no-tooltip]') ||
+            link.matches('[download],[role=button],.wp-element-button,.wp-block-button__link') ||
+            link.querySelector('img,svg,video,picture,canvas,code'))continue
+        let url
+        try{url=new URL(link.href)}catch{continue}
+        const host=url.hostname.replace(/\.$/,'')
+        if(!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
+            host.replace(/^www\./,'')===location.hostname.replace(/^www\./,'') ||
+            !host.includes('.') || /\.(?:\d+|local|localhost|test|internal|invalid|onion|lan|home|example)$/.test(host))continue
+        link.classList.add('article-outbound')
+        const icon=new Image(16,16)
+        icon.alt=''
+        icon.dataset.noZoom=''
+        icon.loading='lazy'
+        icon.decoding='async'
+        icon.referrerPolicy='no-referrer'
+        icon.addEventListener('error',()=>icon.remove(),{once:true})
+        icon.src='https://favicon.la/'+encodeURIComponent(host)
+        link.prepend(icon)
+        url.search=url.hash=''
+        destinations.set(link,url)
+    }
+    if(!destinations.size)return
+    const life=new AbortController()
+    const opts={signal:life.signal}
+    const preview=document.createElement('div')
+    preview.className='article-preview'
+    preview.hidden=true
+    preview.setAttribute('aria-hidden','true')
+    preview.innerHTML='<div></div><strong></strong><span></span>'
+    const [media,title,domain]=preview.children
+    document.body.append(preview)
+    let active,timer,expiry
+    function close(){
+        clearTimeout(timer)
+        clearTimeout(expiry)
+        preview.hidden=true
+        active=null
+    }
+    function place(){
+        if(!active)return
+        const box=active.getBoundingClientRect()
+        if(!active.isConnected || box.bottom<0 || box.top>innerHeight)return close()
+        const w=preview.offsetWidth,h=preview.offsetHeight
+        const x=Math.min(innerWidth-w-12,box.left+(box.width-w)/2)
+        const above=box.top-h-10
+        const y=above>=12?above:Math.min(innerHeight-h-12,box.bottom+10)
+        preview.style.left=Math.max(12,x)+'px'
+        preview.style.top=Math.max(12,y)+'px'
+    }
+    function show(link){
+        if(!link.isConnected)return
+        const url=destinations.get(link)
+        active=link
+        title.textContent=link.textContent.trim()
+        domain.textContent=url.hostname
+        const image=new Image()
+        image.alt=''
+        image.decoding='async'
+        image.referrerPolicy='no-referrer'
+        media.hidden=false
+        image.hidden=true
+        media.replaceChildren(image)
+        preview.hidden=false
+        place()
+        function finish(ok){
+            if(active!==link || image!==media.firstChild)return
+            clearTimeout(expiry)
+            media.hidden=!ok
+            image.hidden=!ok
+            place()
+        }
+        image.onload=()=>finish(image.naturalWidth>=240 && image.naturalHeight>=120)
+        image.onerror=()=>finish(false)
+        expiry=setTimeout(()=>finish(false),7500)
+        image.src='https://image.thum.io/get/width/640/crop/400/noanimate/'+url.href
+    }
+    function enter(event){
+        const link=event.target.closest('a')
+        if(!destinations.has(link) || link.contains(event.relatedTarget))return
+        if(event.type==='pointerover'?event.pointerType!=='mouse':!link.matches(':focus-visible'))return
+        close()
+        timer=setTimeout(()=>show(link),230)
+    }
+    function leave(event){
+        const link=event.target.closest('a')
+        if(destinations.has(link) && !link.contains(event.relatedTarget))close()
+    }
+    body.addEventListener('pointerover',enter,opts)
+    body.addEventListener('pointerout',leave,opts)
+    body.addEventListener('focusin',enter,opts)
+    body.addEventListener('focusout',leave,opts)
+    body.addEventListener('click',close,opts)
+    window.addEventListener('scroll',place,{...opts,passive:true})
+    window.addEventListener('resize',place,opts)
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')close()},opts)
+    return ()=>{close();life.abort();preview.remove()}
 }

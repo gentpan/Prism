@@ -135,7 +135,7 @@ def package(out):
     art_pack(assets / "icons.pack")
     js = (root / "assets/js/prism.js").read_text().replace("prism.js.LEGAL.txt", "../LICENSE")
     (assets / "prism.min.js").write_text(js)
-    notices = [root / "LICENSE", root / "assets/js/prism.js.LEGAL.txt", *sorted((root / "assets/licenses").glob("*.txt"))]
+    notices = [root / "LICENSE", root / "node_modules/highlight.js/LICENSE", root / "assets/js/prism.js.LEGAL.txt", *sorted((root / "assets/licenses").glob("*.txt"))]
     (out / "LICENSE").write_text("\n\n".join(f"--- {n.name} ---\n{n.read_text()}" for n in notices))
     for name in ["screenshot.jpg", "assets/admin.min.js", "assets/fonts/toast-icons.woff2",
                  "assets/asr/server.js", "assets/asr/capture.js",

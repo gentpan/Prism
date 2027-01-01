@@ -12,9 +12,9 @@ function prism_home_styles() {
 
 function prism_layout_defaults() {
     return [
-        'logo_mode' => 'default', 'logo_image' => '', 'logo_user' => 0,
-        'footer_friends' => 4, 'footer_views' => true,
-        'home' => 'list', 'panels' => false, 'sources' => [ 'post', 'prism_note' ],
+        'logo_display' => 'both', 'logo_mode' => 'default', 'logo_image' => '', 'logo_user' => 0,
+        'footer_friends' => 8, 'footer_views' => true, 'footer_social' => false,
+        'home' => 'list', 'hero_signature' => '', 'panels' => false, 'sources' => [ 'post', 'prism_note' ],
         'category' => 'journal', 'tag' => 'index', 'date' => 'index', 'search' => 'journal',
     ];
 }
@@ -78,15 +78,14 @@ function prism_home_pages() {
         'page-templates/about.php' => 'about',
         'page-templates/notes.php' => 'notes',
         'page-templates/archives.php' => 'archives',
-        'archive-list.php' => 'archives',
     ];
     $urls = [];
     foreach ( get_posts( [
         'post_type' => 'page', 'post_status' => 'publish', 'has_password' => false,
         'numberposts' => -1, 'meta_key' => '_wp_page_template',
-        'meta_value' => array_keys( $templates ), 'meta_compare' => 'IN',
+        'meta_value' => array_merge( array_keys( $templates ), array_keys( PRISM_TEMPLATE_ALIASES ) ), 'meta_compare' => 'IN',
     ] ) as $page ) {
-        $key = $templates[ get_page_template_slug( $page ) ] ?? '';
+        $key = $templates[ prism_page_template( $page ) ] ?? '';
         if ( $key ) $urls[ $key ] ??= get_permalink( $page );
     }
     $urls['notes'] ??= get_post_type_archive_link( 'post' );
@@ -108,19 +107,23 @@ function prism_home_activity( $notes_url ) {
     $after = $start->format( 'Y-m-d 00:00:00' );
     $before = $today->format( 'Y-m-d 23:59:59' );
     $days = [];
+    $date_format = get_option( 'date_format' );
     for ( $date = $start; $date <= $today; $date = $date->modify( '+1 day' ) ) {
-        $days[ $date->format( 'Y-m-d' ) ] = [ '文章' => [], '说说' => [] ];
+        $days[ $date->format( 'Y-m-d' ) ] = [
+            'date' => wp_date( $date_format, $date->getTimestamp(), $date->getTimezone() ),
+            '文章' => [], '说说' => [],
+        ];
     }
     $counts = [ '文章' => 0, '说说' => 0 ];
     $posts = get_posts( [
-        'post_type' => [ 'post', 'prism_note' ], 'post_status' => 'publish', 'has_password' => false,
+        'post_type' => array_merge( [ 'post' ], prism_note_types() ), 'post_status' => 'publish', 'has_password' => false,
         'numberposts' => -1, 'date_query' => [ [
             'column' => 'post_date', 'after' => $after, 'before' => $before, 'inclusive' => true,
         ] ],
     ] );
     foreach ( $posts as $item ) {
         $day = substr( $item->post_date, 0, 10 );
-        $note = 'prism_note' === $item->post_type;
+        $note = 'post' !== $item->post_type;
         $kind = $note ? '说说' : '文章';
         $days[ $day ][ $kind ][] = [
             $note ? prism_note_summary( $item ) : ( get_the_title( $item ) ?: '无标题' ),
@@ -139,24 +142,83 @@ function prism_home_activity( $notes_url ) {
     return [ $days, $counts ];
 }
 
+// One calendar grid for the archive year and the rolling notes window.
+function prism_activity_map( $first, $length, $days, $notes_url = '' ) {
+    $today = current_datetime()->format( 'Y-m-d' );
+    $offset = (int) $first->format( 'N' ) - 1;
+    $weeks = (int) ceil( ( $offset + $length ) / 7 );
+    $split = 182 - $offset;
+    ?>
+        <div class="archive-map" style="--weeks:<?php echo $weeks; ?>">
+            <?php foreach ( [ 0, $split ] as $start ) :
+                $end = $start ? $length : $split;
+                $first_week = intdiv( $start + $offset, 7 ); ?>
+                <div class="archive-half" style="--columns:<?php echo (int) ceil( ( $end + $offset ) / 7 ) - $first_week; ?>;--first:<?php echo $first_week; ?>">
+                    <span class="archive-weekdays" aria-hidden="true"><span>一</span><span>三</span><span>五</span><span>日</span></span>
+                    <div class="archive-cells">
+                    <?php for ( $i = $start; $i < $end; ++$i ) :
+                        $day = $first->modify( "+$i days" );
+                        $key = $day->format( 'Y-m-d' );
+                        $count = $days[ $key ] ?? 0;
+                        $col = intdiv( $i + $offset, 7 ) + 1;
+                        $row = ( $i + $offset ) % 7 + 2;
+                        $label = $day->format( 'Y年n月j日' ) . ' · ' . $count . ( $notes_url ? ' 条说说' : ' 篇' );
+                        $level = min( 4, $count );
+                        if ( ( '01' === $day->format( 'd' ) && $end - $i >= 7 ) || ( 0 === $i && (int) $day->format( 'd' ) <= 10 ) ) : ?>
+                            <span class="archive-month" style="--col:<?php echo $col; ?>"><?php echo $day->format( 'n' ); ?>月</span>
+                        <?php endif; ?>
+                        <?php if ( $count ) : ?>
+                            <a class="archive-day" href="<?php echo esc_url( $notes_url ? add_query_arg( 'note_day', $key, $notes_url ) : '#archive-day-' . $key ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" data-tip="<?php echo esc_attr( $label ); ?>" data-level="<?php echo $level; ?>" style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></a>
+                        <?php else : ?>
+                            <span aria-hidden="true" class="archive-day" data-level="<?php echo $key > $today ? 'future' : '0'; ?>" <?php if ( $key <= $today ) : ?>data-tip="<?php echo esc_attr( $label ); ?>"<?php endif; ?> style="grid-row:<?php echo $row; ?>;--col:<?php echo $col; ?>"></span>
+                        <?php endif; ?>
+                    <?php endfor; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php
+}
+
 // Footer.
 function prism_public_template_page( $template ) {
     $pages = get_posts( [
         'post_type' => 'page', 'post_status' => 'publish', 'has_password' => false,
-        'meta_key' => '_wp_page_template', 'meta_value' => $template,
+        'meta_key' => '_wp_page_template', 'meta_value' => array_merge( [ $template ], array_keys( PRISM_TEMPLATE_ALIASES, $template, true ) ), 'meta_compare' => 'IN',
         'numberposts' => 1, 'orderby' => [ 'menu_order' => 'ASC', 'ID' => 'ASC' ],
     ] );
     return $pages[0] ?? null;
 }
 
 function prism_friends_page() {
-    return prism_public_template_page( 'page-templates/friends.php' );
+    static $page = false;
+    if ( false === $page ) $page = prism_public_template_page( 'page-templates/friends.php' );
+    return $page;
+}
+
+// Older friends pages use the public WordPress link manager instead of blocks.
+function prism_bookmark_list( $page ) {
+    if ( 'pages/friends.php' !== get_page_template_slug( $page ) || trim( $page->post_content ) ) return '';
+    $items = '';
+    foreach ( get_bookmarks( [ 'hide_invisible' => true, 'orderby' => 'name' ] ) as $link ) {
+        $url = esc_url( $link->link_url, [ 'http', 'https' ] );
+        if ( ! $url ) continue;
+        $items .= '<li><a href="' . $url . '">' . esc_html( $link->link_name ?: wp_parse_url( $url, PHP_URL_HOST ) ) . '</a>';
+        $description = trim( $link->link_description ) ?: wp_parse_url( $url, PHP_URL_HOST );
+        $items .= '<span>' . esc_html( $description ) . '</span>';
+        $items .= '</li>';
+    }
+    return $items ? '<ul>' . $items . '</ul>' : '';
 }
 
 // Match the friends template: use the first named web link in each top-level list item.
-function prism_footer_friends( $page, $limit ) {
+function prism_friend_links() {
+    static $list = null;
+    if ( null !== $list ) return $list;
+    $page = prism_friends_page();
+    if ( ! $page ) return $list = [];
     $links = [];
-    $html = new WP_HTML_Tag_Processor( $page->post_content );
+    $html = new WP_HTML_Tag_Processor( prism_bookmark_list( $page ) ?: $page->post_content );
     $depth = 0;
     $item = false;
     $url = '';
@@ -188,42 +250,92 @@ function prism_footer_friends( $page, $limit ) {
             }
         }
     }
-    $links = array_values( $links );
-    shuffle( $links );
-    return array_slice( $links, 0, $limit );
+    return $list = array_values( $links );
+}
+
+// Ignore the scheme and www, but keep paths distinct on shared blogging hosts.
+function prism_friend_key( $url ) {
+    $parts = wp_parse_url( $url );
+    if ( empty( $parts['host'] ) || isset( $parts['user'] ) || ! in_array( strtolower( $parts['scheme'] ?? '' ), [ 'http', 'https' ], true ) ) return '';
+    $host = preg_replace( '/^www\./', '', strtolower( $parts['host'] ) );
+    $port = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+    return $host . $port . rtrim( $parts['path'] ?? '', '/' );
+}
+
+function prism_comment_friend( $url ) {
+    static $sites = null;
+    if ( ! $url ) return '';
+    if ( null === $sites ) {
+        $sites = [];
+        foreach ( prism_friend_links() as $link ) {
+            $key = prism_friend_key( $link['url'] );
+            if ( '' !== $key ) $sites[ $key ] = $link['name'];
+        }
+    }
+    return $sites[ prism_friend_key( $url ) ] ?? '';
+}
+
+function prism_friend_favicon( $url ) {
+    if ( ! is_string( $url ) || ! preg_match( '~^https?://~i', $url ) ) return '';
+    $host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+    if ( ! str_contains( $host, '.' ) || filter_var( $host, FILTER_VALIDATE_IP ) ||
+         preg_match( '/\.(?:local|localhost|internal|test)$/', $host ) ) return '';
+    return 'https://favicon.la/' . rawurlencode( $host );
 }
 
 function prism_render_footer_friends() {
     $limit = (int) prism_layouts()['footer_friends'];
     if ( $limit < 1 ) return;
-    $page = prism_friends_page();
-    if ( ! $page ) return;
-    $links = prism_footer_friends( $page, $limit );
+    $links = prism_friend_links();
     if ( ! $links ) return;
+    shuffle( $links );
+    $links = array_slice( $links, 0, $limit );
     ?>
     <nav class="foot-friends" aria-label="友情链接">
         <strong><?php echo prism_icon( 'links', 17, false, 'line' ); ?>友情链接</strong>
-        <div>
-            <?php foreach ( $links as $link ) : ?>
-                <a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="friend noopener noreferrer"><?php echo esc_html( $link['name'] ); ?></a>
+        <a class="foot-friends-all" href="<?php echo esc_url( get_permalink( prism_friends_page() ) ); ?>">全部友链 <span aria-hidden="true">→</span></a>
+        <div class="foot-friend-list">
+            <?php foreach ( $links as $link ) :
+                $favicon = prism_friend_favicon( $link['url'] );
+            ?>
+                <a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="friend noopener noreferrer">
+                    <span class="foot-friend-avatar" aria-hidden="true"><?php echo esc_html( wp_html_excerpt( $link['name'], 1 ) ); ?>
+                        <?php if ( $favicon ) : ?>
+                            <img src="<?php echo esc_url( $favicon ); ?>" alt=""
+                                width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                        <?php endif; ?>
+                    </span>
+                    <span class="foot-friend-name"><?php echo esc_html( $link['name'] ); ?></span>
+                </a>
             <?php endforeach; ?>
         </div>
-        <a class="foot-friends-all" href="<?php echo esc_url( get_permalink( $page ) ); ?>">全部友链 ↗</a>
     </nav>
     <?php
 }
 
-// Count rendered pages only. No cookies, visitor identifiers or per-request logs.
-function prism_footer_pageviews() {
-    static $total;
-    if ( isset( $total ) ) return $total;
-    $override = apply_filters( 'prism_footer_pageviews', null );
-    if ( is_numeric( $override ) ) return $total = (int) $override;
-    if ( is_preview() || is_customize_preview() || is_404() || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-        return (int) get_option( 'prism_total_views', 0 );
+// Rendering is read-only. Cached HTML and the stats overview share one counter.
+function prism_footer_pageviews( &$endpoint = null ) {
+    static $snapshot;
+    if ( ! isset( $snapshot ) ) {
+        $override = apply_filters( 'prism_footer_pageviews', null );
+        $track = ! is_preview() && ! is_customize_preview() &&
+            ! is_404() && 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? '' );
+        $article = is_singular( 'post' ) && is_post_publicly_viewable( get_queried_object_id() ) && ! post_password_required( get_queried_object_id() )
+            ? get_queried_object_id() : 0;
+        $site = ! is_numeric( $override ) && prism_layouts()['footer_views'];
+        $url = '';
+        if ( $track && ( $site || $article ) ) {
+            $url = admin_url( 'admin-ajax.php?action=prism_pageview' );
+            if ( $article ) $url = add_query_arg( 'article', $article, $url );
+            if ( ! $site ) $url = add_query_arg( 'article_only', '1', $url );
+        }
+        $snapshot = [
+            'total' => is_numeric( $override ) ? (int) $override : prism_total_views(),
+            'url'   => $url,
+        ];
     }
-    prism_record_views();
-    return $total = (int) get_option( 'prism_total_views', 0 );
+    $endpoint = $snapshot['url'];
+    return $snapshot['total'];
 }
 
 // Page banner.
@@ -328,27 +440,60 @@ if ( is_admin() ) {
 }
 
 // Stats.
-// Only aggregate counters. Both increments belong to the same page render.
+// Glaze inherited P1/Feng counters. Read one historical baseline and keep Prism increments separate.
+function prism_total_views() {
+    $history = get_option( 'westnote_glaze_total_pageviews', false );
+    if ( false === $history ) {
+        $history = max( (int) get_option( 'p1_total_pageviews' ), (int) get_option( 'feng_total_pageviews' ) );
+    }
+    return max( 0, (int) $history ) + (int) get_option( 'prism_total_views', 0 );
+}
+
+function prism_article_views( $id ) {
+    $history = max( 0, (int) get_post_meta( $id, 'p1_post_views', true ), (int) get_post_meta( $id, '_feng_views', true ) );
+    return $history + (int) get_option( 'prism_article_views_' . $id, 0 );
+}
+
+// One increment per displayed page. Never identify or deduplicate visitors.
 function prism_record_views() {
     global $wpdb;
-    $today = current_datetime();
-    $key = 'prism_pv_' . $today->format( 'Y-m-d' );
-    if ( false === get_option( $key ) && add_option( $key, 0, '', false ) ) {
-        $old = $wpdb->get_col( $wpdb->prepare(
-            "SELECT option_name FROM $wpdb->options WHERE option_name LIKE %s AND option_name < %s",
-            $wpdb->esc_like( 'prism_pv_' ) . '%', 'prism_pv_' . $today->modify( '-399 days' )->format( 'Y-m-d' )
-        ) );
-        foreach ( $old as $name ) {
-            if ( preg_match( '/^prism_pv_\d{4}-\d{2}-\d{2}$/D', $name ) ) delete_option( $name );
-        }
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    $pixel = 'GET' === $method && 'image' === ( $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '' );
+    $post = 'POST' === $method && '1' === ( $_SERVER['HTTP_X_PRISM_VIEW'] ?? '' );
+    if ( ! ( $post || $pixel ) || 'same-origin' !== ( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin' ) ) {
+        wp_send_json_error( null, 403 );
     }
-    if ( false === get_option( 'prism_total_views' ) ) add_option( 'prism_total_views', 0, '', false );
+    $site = empty( $_GET['article_only'] ) && prism_layouts()['footer_views'];
+    $id = absint( $_GET['article'] ?? 0 );
+    $article = $id && 'post' === get_post_type( $id ) && is_post_publicly_viewable( $id ) && ! post_password_required( $id );
+    if ( ! $site && ! $article ) wp_die( '', '', [ 'response' => 204 ] );
+    $today = current_datetime();
+    $keys = $site ? [ 'prism_total_views', 'prism_pv_' . $today->format( 'Y-m-d' ) ] : [];
+    $article_key = 'prism_article_views_' . $id;
+    if ( $article ) $keys[] = $article_key;
+    foreach ( $keys as $key ) {
+        if ( false === get_option( $key ) ) add_option( $key, 0, '', false );
+    }
+    $slots = implode( ', ', array_fill( 0, count( $keys ), '%s' ) );
     $wpdb->query( $wpdb->prepare(
-        "UPDATE $wpdb->options SET option_value = option_value + 1 WHERE option_name IN ('prism_total_views', %s)", $key
+        "UPDATE $wpdb->options SET option_value = option_value + 1 WHERE option_name IN ($slots)", $keys
     ) );
-    wp_cache_delete( $key, 'options' );
-    wp_cache_delete( 'prism_total_views', 'options' );
+    foreach ( $keys as $key ) wp_cache_delete( $key, 'options' );
+    if ( $pixel ) wp_die( '', '', [ 'response' => 204 ] );
+    $result = [];
+    if ( $site ) {
+        $total = prism_total_views();
+        $result = [ 'total' => number_format_i18n( $total ), 'wide' => $total >= 1000000 ];
+        if ( ! empty( $_POST['traffic'] ) ) $result['traffic'] = prism_stats_traffic( $today );
+    }
+    if ( $article ) $result['article'] = number_format_i18n( prism_article_views( $id ) );
+    wp_send_json_success( $result );
 }
+add_action( 'deleted_post', static function ( $id, $post ) {
+    if ( 'post' === $post->post_type ) delete_option( 'prism_article_views_' . $id );
+}, 10, 2 );
+add_action( 'wp_ajax_prism_pageview', 'prism_record_views' );
+add_action( 'wp_ajax_nopriv_prism_pageview', 'prism_record_views' );
 
 function prism_stats_traffic( $today ) {
     global $wpdb;
@@ -439,30 +584,77 @@ function prism_stats_content() {
     return [ $counts, $years, $terms ];
 }
 
+// Only read fixed, bounded system files. Hosts may disable /proc or restrict open_basedir.
+function prism_probe_linux( &$host, $read ) {
+    $info =& $host['info'];
+    if ( preg_match( '/^PRETTY_NAME=(.+)$/m', $read( '/etc/os-release' ), $os ) ) {
+        $info['系统'] = trim( $os[1], " \t\r\n\"'" );
+    }
+    if ( preg_match( '/^(?:model name|Hardware|cpu model)\s*:\s*(.+)$/mi', $read( '/proc/cpuinfo' ), $model ) ) {
+        $info['处理器'] = trim( $model[1] );
+    }
+    $stat = $read( '/proc/stat' );
+    $cores = preg_match_all( '/^cpu\d+\s/m', $stat );
+    if ( $cores ) $info['逻辑核心'] = (string) $cores;
+    // Guest times are already included in user and nice. Compare totals between requests.
+    if ( preg_match( '/^cpu[ \t]+([0-9 \t]+)/', $stat, $cpu ) ) {
+        $ticks = array_slice( preg_split( '/\s+/', trim( $cpu[1] ) ), 0, 8 );
+        if ( count( $ticks ) >= 4 ) $host['cpu'] = [ 'total' => array_sum( $ticks ), 'idle' => $ticks[3] + ( $ticks[4] ?? 0 ) ];
+    }
+    preg_match_all( '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):\s+(\d+) kB/m', $read( '/proc/meminfo' ), $matches );
+    $mem = array_combine( $matches[1], $matches[2] );
+    foreach ( [ 'memory' => [ 'MemTotal', 'MemAvailable' ], 'swap' => [ 'SwapTotal', 'SwapFree' ] ] as $name => [ $total, $free ] ) {
+        if ( isset( $mem[ $total ], $mem[ $free ] ) && $mem[ $total ] > 0 && $mem[ $free ] <= $mem[ $total ] ) {
+            $host[ $name ] = [ 'total' => $mem[ $total ] * 1024, 'used' => ( $mem[ $total ] - $mem[ $free ] ) * 1024 ];
+        }
+    }
+    $uptime = (int) $read( '/proc/uptime' );
+    if ( $uptime > 0 ) $info['连续运行'] = floor( $uptime / DAY_IN_SECONDS ) . ' 天 ' . gmdate( 'H 小时 i 分', $uptime );
+    foreach ( explode( "\n", $read( '/proc/net/dev' ) ) as $line ) {
+        if ( ! str_contains( $line, ':' ) ) continue;
+        [ $device, $fields ] = explode( ':', $line, 2 );
+        $values = preg_split( '/\s+/', trim( $fields ) );
+        if ( 'lo' === trim( $device ) || ! isset( $values[8] ) || ! is_numeric( $values[0] ) || ! is_numeric( $values[8] ) ) continue;
+        $host['network'] ??= [ 'rx' => 0, 'tx' => 0 ];
+        $host['network']['rx'] += $values[0];
+        $host['network']['tx'] += $values[8];
+    }
+}
+
 // Never include host telemetry in cacheable HTML or in the public probe response.
 function prism_probe_host() {
-    $metrics = [ 'PHP 峰值内存' => size_format( memory_get_peak_usage( true ), 1 ) ];
+    global $wpdb;
+    $virtual = 'Unknown' === PHP_OS_FAMILY;
+    $info = [
+        '系统' => $virtual ? PHP_OS . ' · 模拟环境' : PHP_OS_FAMILY,
+        'Web 服务器' => sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ?? '' ) ) ?: '未提供',
+        'PHP' => PHP_VERSION . ' · ' . PHP_SAPI,
+        'WordPress' => get_bloginfo( 'version' ),
+        '数据库' => is_callable( [ $wpdb, 'db_server_info' ] ) ? $wpdb->db_server_info() : '未提供',
+        'PHP 峰值内存' => size_format( memory_get_peak_usage( true ), 1 ),
+        '上传上限' => size_format( wp_max_upload_size() ),
+    ];
+    if ( function_exists( 'ini_get' ) ) $info['PHP 内存上限'] = '-1' === ini_get( 'memory_limit' ) ? '不限' : ini_get( 'memory_limit' );
+    $host = [ 'info' => $info ];
     // PHP-WASM may emulate POSIX calls with constants unrelated to the actual host.
-    if ( 'Unknown' === PHP_OS_FAMILY ) return $metrics;
+    if ( $virtual ) return $host;
+    if ( function_exists( 'php_uname' ) ) $host['info']['内核与架构'] = php_uname( 'r' ) . ' · ' . php_uname( 'm' );
     $load = function_exists( 'sys_getloadavg' ) ? @sys_getloadavg() : false;
-    if ( is_array( $load ) && isset( $load[0] ) && $load[0] >= 0 ) $metrics['1 分钟负载'] = number_format( $load[0], 2 );
+    if ( is_array( $load ) && count( $load ) === 3 && min( $load ) >= 0 ) {
+        $host['info']['负载 · 1 / 5 / 15 分钟'] = implode( ' / ', array_map( static fn( $n ) => number_format( $n, 2 ), $load ) );
+    }
     if ( function_exists( 'disk_total_space' ) && function_exists( 'disk_free_space' ) ) {
         $total = @disk_total_space( ABSPATH );
         $free = @disk_free_space( ABSPATH );
         if ( $total > 0 && false !== $free && $free >= 0 && $free <= $total ) {
-            $metrics['磁盘已用'] = round( 100 * ( 1 - $free / $total ), 1 ) . '%';
+            $host['disk'] = [ 'used' => $total - $free, 'total' => $total ];
         }
     }
     if ( 'Linux' === PHP_OS_FAMILY && function_exists( 'file_get_contents' ) ) {
-        $info = (string) @file_get_contents( '/proc/meminfo', false, null, 0, 4096 );
-        if ( preg_match( '/MemTotal:\s+(\d+)/', $info, $total ) && $total[1] > 0 &&
-             preg_match( '/MemAvailable:\s+(\d+)/', $info, $free ) && $free[1] <= $total[1] ) {
-            $metrics['内存已用'] = round( 100 * ( 1 - $free[1] / $total[1] ), 1 ) . '%';
-        }
-        $uptime = (float) @file_get_contents( '/proc/uptime', false, null, 0, 64 );
-        if ( $uptime > 0 ) $metrics['连续运行'] = floor( $uptime / DAY_IN_SECONDS ) . ' 天 ' . floor( (int) $uptime % DAY_IN_SECONDS / HOUR_IN_SECONDS ) . ' 小时';
+        prism_probe_linux( $host, static fn( $path ) => (string) @file_get_contents( $path, false, null, 0, 65536 ) );
     }
-    return $metrics;
+    $host['at'] = microtime( true );
+    return $host;
 }
 
 function prism_stats_probe() {
@@ -472,12 +664,26 @@ function prism_stats_probe() {
          ( ! is_post_publicly_viewable( $page ) && ! current_user_can( 'read_post', $page->ID ) ) || post_password_required( $page ) ) {
         wp_send_json_error( null, 403 );
     }
+    $admin = current_user_can( 'manage_options' ) && check_ajax_referer( 'prism_probe_host', 'nonce', false );
+    if ( isset( $_POST['transfer'] ) ) {
+        if ( ! $admin ) wp_send_json_error( null, 403 );
+        // Fixed size, no file upload, storage or external speed-test service.
+        $bytes = 512 * KB_IN_BYTES;
+        if ( 'upload' === $_POST['transfer'] && is_string( $_POST['payload'] ?? null ) && strlen( $_POST['payload'] ) === $bytes ) {
+            wp_send_json_success( [ 'bytes' => $bytes ] );
+        }
+        if ( 'download' === $_POST['transfer'] && function_exists( 'random_bytes' ) ) {
+            nocache_headers();
+            header( 'Content-Type: application/octet-stream' );
+            echo random_bytes( $bytes );
+            exit;
+        }
+        wp_send_json_error( null, 400 );
+    }
     $start = microtime( true );
     $ok = 1 === (int) $wpdb->get_var( 'SELECT 1' );
     $result = [ 'db' => $ok ? round( ( microtime( true ) - $start ) * 1000, 2 ) : null ];
-    if ( current_user_can( 'manage_options' ) && check_ajax_referer( 'prism_probe_host', 'nonce', false ) ) {
-        $result['host'] = prism_probe_host();
-    }
+    if ( $admin ) $result['host'] = prism_probe_host();
     wp_send_json_success( $result );
 }
 add_action( 'wp_ajax_prism_stats_probe', 'prism_stats_probe' );
@@ -510,10 +716,17 @@ function prism_default_logo() {
 }
 
 if ( is_admin() ) {
+    function prism_logo_displays() {
+        return [ 'both' => 'Logo + 标题', 'title' => '仅标题', 'logo' => '仅 Logo' ];
+    }
+
     function prism_logo_fields( $data ) {
         $current = prism_layouts();
-        $logo = array_intersect_key( $current, array_flip( [ 'logo_mode', 'logo_image', 'logo_user' ] ) );
-        if ( ! isset( $data['logo_mode'] ) ) return $logo;
+        $logo = array_intersect_key( $current, array_flip( [ 'logo_display', 'logo_mode', 'logo_image', 'logo_user' ] ) );
+        $display = $data['logo_display'] ?? $logo['logo_display'];
+        if ( ! is_string( $display ) || ! isset( prism_logo_displays()[ $display ] ) ) return new WP_Error( 'display', '请选择有效的导航栏显示方式。' );
+        $logo['logo_display'] = $display;
+        if ( 'title' === $display || ! isset( $data['logo_mode'] ) ) return $logo;
         $mode = $data['logo_mode'];
         if ( ! in_array( $mode, [ 'default', 'image', 'avatar' ], true ) ) return new WP_Error( 'mode', '请选择站点 Logo 的来源。' );
         $logo['logo_mode'] = $mode;
@@ -545,16 +758,23 @@ if ( is_admin() ) {
         <section class="prism-panel" id="prism-logo">
             <h2>站点 Logo</h2>
             <div class="logo-config">
-                <div class="logo-preview">
+                <div class="logo-preview" aria-label="导航栏预览">
                     <?php prism_default_logo(); ?>
-                    <img width="64" height="64" alt="Logo 预览" referrerpolicy="no-referrer" hidden>
+                    <img width="35" height="35" alt="Logo 预览" referrerpolicy="no-referrer" hidden>
+                    <span><?php echo esc_html( get_bloginfo( 'name' ) ?: '首页' ); ?></span>
                 </div>
                 <div>
-                    <div class="layout-choices">
-                        <?php foreach ( [ 'default' => '默认标志', 'image' => '上传或填写网址', 'avatar' => '管理员头像' ] as $mode => $label ) : ?>
-                            <label><input type="radio" name="logo_mode" value="<?php echo $mode; ?>" <?php checked( $layout['logo_mode'], $mode ); ?>><?php echo $label; ?></label>
-                        <?php endforeach; ?>
-                    </div>
+                    <?php foreach ( [
+                        'logo_display' => [ '显示方式', prism_logo_displays() ],
+                        'logo_mode' => [ 'Logo 来源', [ 'default' => '默认标志', 'image' => '上传或填写网址', 'avatar' => '管理员头像' ] ],
+                    ] as $field => [ $heading, $choices ] ) : ?>
+                        <fieldset class="layout-choices">
+                            <legend><?php echo esc_html( $heading ); ?></legend>
+                            <?php foreach ( $choices as $key => $label ) : ?>
+                                <label><input type="radio" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( $layout[ $field ], $key ); ?>><?php echo esc_html( $label ); ?></label>
+                            <?php endforeach; ?>
+                        </fieldset>
+                    <?php endforeach; ?>
                     <div class="logo-source" data-source="image">
                         <input type="hidden" name="logo_id" value="<?php echo $id; ?>">
                         <input type="url" name="logo_url" pattern="https?://.+" aria-label="Logo 图片网址" placeholder="粘贴图片网址，或从媒体库选择" value="<?php echo esc_attr( $url ); ?>">
@@ -572,7 +792,7 @@ if ( is_admin() ) {
                     <p role="status" hidden>无法预览图片，请检查图片来源。</p>
                 </div>
             </div>
-            <p>显示在导航栏的站点名称旁，建议使用 256 × 256 像素的正方形图片。新上传的 JPG 和静态 PNG 自动转为 WebP，填写网址时保留原图。管理员头像跟随所选账号。</p>
+            <p>标题取自 WordPress 站点标题。选择「仅标题」会保留原有 Logo 设置。图片和头像会居中裁成圆形，建议使用 256 × 256 像素的正方形图片。新上传的 JPG 和静态 PNG 自动转为 WebP，填写网址时保留原图。</p>
         </section>
         <?php
     }

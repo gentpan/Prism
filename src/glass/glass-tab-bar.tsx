@@ -480,7 +480,7 @@ export function GlassTabBar<T extends string>({ items, value, surface, lens, tin
           aria-hidden
           data-glass-highlight=""
           data-glass-host=""
-          className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
+          className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,var(--blue-fill))] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} ${index < 0 ? 'hidden' : ''}`}
           style={{ insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${column})`, ['--tab-bar-pill' as string]: `calc(${column} + ${2 * PILL_OVER}px)` }}
         >
           <GlassLayer surface="liquid" material="tinted" tint={.9} swell={false} pull={false} />

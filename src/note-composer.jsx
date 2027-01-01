@@ -43,7 +43,9 @@ export function extractKeywords(prose,archive){
 
 function Photo({file,remove}){
     const img=useRef(null)
+    const [loading,setLoading]=useState(true)
     useEffect(()=>{
+        setLoading(true)
         if(file.url){
             img.current.src=file.url
             return
@@ -53,7 +55,9 @@ function Photo({file,remove}){
         return ()=>URL.revokeObjectURL(url)
     },[file])
     return <div className="compose-photo">
-        <img ref={img} referrerPolicy="no-referrer" alt={file.name || file.alt || '网址图片'} data-no-zoom="true"/>
+        <img ref={img} referrerPolicy="no-referrer" alt={file.name || file.alt || '网址图片'} data-no-zoom="true"
+            onLoad={()=>setLoading(false)} onError={()=>setLoading(false)}/>
+        {loading && <span className="compose-photo-loading"><LoadingRing/></span>}
         <button type="button" aria-label={'移除 '+(file.name || file.alt || '网址图片')} onClick={remove}><X size={15}/></button>
     </div>
 }
@@ -64,10 +68,16 @@ export function NoteComposer({config,send}){
     const [photos,setPhotos]=useState([])
     const [adding,setAdding]=useState(false)
     const [links,setLinks]=useState('')
+    const [place,setPlace]=useState('')
     const [weather,setWeather]=useState(null)
     const [locating,setLocating]=useState(false)
     const [error,setError]=useState('')
     const [phase,setPhase]=useState('')
+    const [progress,setProgress]=useState(null)
+    const localCount=photos.filter(file=>!file.url).length
+    const uploading=phase==='pending' && localCount>0 && progress!==100
+    const percent=uploading && progress!==null ? progress+'%' : ''
+    const status=uploading?'正在上传 '+localCount+' 张图片':phase==='pending'?'正在发布':phase==='success'?'已发布':'发布'
     const keywords=[...new Set((text.match(keyword) || []).map(tag=>tag.slice(1)))]
     function addLinks(){
         const rows=links.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
@@ -110,8 +120,13 @@ export function NoteComposer({config,send}){
         setError('')
         if(!navigator.geolocation || !window.isSecureContext)return setError('当前浏览器无法定位，可以手动填写地点。')
         setLocating(true)
-        try{setWeather(await locateWeather())}
-        catch(e){setError(e.code===1?'未获定位权限，可以手动填写地点。':'未能获取天气，可以手动填写地点或稍后重试。')}
+        try{
+            const result=await locateWeather(!place.trim())
+            if(result.place)setPlace(result.place)
+            setWeather(result.weather)
+            setError(result.message)
+        }
+        catch(e){setError(e.code===1?'未获定位权限，可以手动填写地点。':'定位失败，可以手动填写地点或稍后重试。')}
         finally{setLocating(false)}
     }
     async function publish(event){
@@ -124,10 +139,12 @@ export function NoteComposer({config,send}){
         if(weather)body.set('weather',JSON.stringify(weather))
         photos.forEach((file,i)=>{if(!file.url)body.append('photo_'+i,file)})
         setError('')
+        setProgress(null)
         setPhase('pending')
         const started=performance.now()
         try{
-            const {id}=await send(config.ajax,body)
+            const {id}=await send(config.ajax,body,localCount?setProgress:undefined)
+            if(!id)throw new Error('未能确认发布结果，请刷新查看。')
             await showSubmitProgress(started)
             setPhase('success')
             setTimeout(()=>{
@@ -177,19 +194,21 @@ export function NoteComposer({config,send}){
                     </div>}
                     <div className="compose-row">
                         <label htmlFor="compose-place"><MapPin/>地点</label>
-                        <input id="compose-place" name="place" maxLength={80} placeholder="公开地点（选填）"/>
+                        <input id="compose-place" name="place" maxLength={80} placeholder="公开地点（选填）" disabled={locating}
+                            value={place} onChange={e=>{setPlace(e.target.value);setError('')}}/>
                         {weather?<button type="button" aria-label="移除天气" onClick={()=>setWeather(null)}>
                             {config.weather[weather.kind]} {weather.temperature}°C <X/>
                         </button>:<button type="button" onClick={locate} disabled={locating}>
-                            {locating?<LoadingRing/>:<LocateFixed/>}定位取天气
+                            {locating?<LoadingRing/>:<LocateFixed/>}{locating?'定位中':'使用定位'}
                         </button>}
                     </div>
-                    <small>定位仅向 Open-Meteo 提供约 0.1° 精度的坐标，公开显示天气和手填地点。</small>
                 </fieldset>
                 <footer>
-                    <span role="status">{error}</span>
-                    <button type="submit" className="compose-primary" data-phase={phase} aria-label={phase==='success'?'已发布':phase?'正在发布':'发布'}
-                        disabled={!!phase || empty || locating || !!(adding && links.trim())}>{phase==='success'?<Check/>:phase?<LoadingRing/>:'发布'}</button>
+                    <span role="status">{uploading?status:error}</span>
+                    <button type="submit" className="compose-primary" data-phase={phase} aria-label={percent?status+'，'+percent:status}
+                        disabled={!!phase || empty || locating || !!(adding && links.trim())}>
+                        {phase==='success'?<Check/>:phase?<><LoadingRing/>{uploading?percent || '上传中':'发布中'}</>:'发布'}
+                    </button>
                 </footer>
             </form>
         </dialog>,document.body)}

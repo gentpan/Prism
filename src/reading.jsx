@@ -9,7 +9,12 @@ import {Switch} from './glass/controls/Switch'
 
 const root=document.documentElement
 const system=matchMedia('(prefers-color-scheme: dark)')
-const defaults={size:18,spacing:1.95,focus:false,follow:false}
+const mobile=matchMedia('(max-width:650px)')
+function subscribeWidth(notify){
+    mobile.addEventListener('change',notify)
+    return ()=>mobile.removeEventListener('change',notify)
+}
+const defaults={size:null,spacing:1.85,focus:false,follow:false}
 const listeners=new Set()
 const subscribe=fn=>{listeners.add(fn);return ()=>listeners.delete(fn)}
 
@@ -32,7 +37,8 @@ function load(){
 let preferences=load()
 function apply(){
     const {size,spacing,focus,night}=preferences
-    root.style.setProperty('--reading-size',size+'px')
+    if(size===null)root.style.removeProperty('--reading-size')
+    else root.style.setProperty('--reading-size',size+'px')
     root.style.setProperty('--reading-spacing',spacing)
     root.toggleAttribute('data-reading-focus',focus)
     root.toggleAttribute('data-night',night)
@@ -73,7 +79,7 @@ export function ReadingTrigger(){
 export function ReadingTools({children}){
     const settings=useSyncExternalStore(subscribe,()=>preferences)
     const [open,setOpen]=useState(false)
-    const color=settings.night?'#458bff':'#0064ed'
+    const narrow=useSyncExternalStore(subscribeWidth,()=>mobile.matches)
     return <GlassPopover tempo="quick" open={open} onOpenChange={setOpen}>
         {children}
         <GlassPopoverContent className="reading-panel prism-ui" over="edge" side="top" sideOffset={12}
@@ -84,12 +90,12 @@ export function ReadingTools({children}){
                 <GlassPopoverClose className="reading-close" aria-label="关闭阅读设置"><X/></GlassPopoverClose>
             </div>
             <div className="reading-font">
-                <RangeSlider label="字号" color={color} min={14} max={26} step={1} value={settings.size} onChange={size=>update({size})}/>
+                <RangeSlider label="字号" min={14} max={26} step={1} value={settings.size??(narrow?17:18)} onChange={size=>update({size})}/>
             </div>
-            <RangeSlider label="行间距" color={color} min={1.4} max={2.4} step={0.05} value={settings.spacing} onChange={spacing=>update({spacing})}/>
+            <RangeSlider label="行间距" min={1.4} max={2.4} step={0.05} value={settings.spacing} onChange={spacing=>update({spacing})}/>
             <div className="reading-options">
-                <Switch label="专注阅读" labelSide="left" color={color} checked={settings.focus} onChange={focus=>update({focus})}/>
-                <Switch label="跟随系统" labelSide="left" color={color} checked={settings.follow} onChange={follow=>update({follow})}/>
+                <Switch label="专注阅读" labelSide="left" checked={settings.focus} onChange={focus=>update({focus})}/>
+                <Switch label="跟随系统" labelSide="left" checked={settings.follow} onChange={follow=>update({follow})}/>
             </div>
         </GlassPopoverContent>
     </GlassPopover>

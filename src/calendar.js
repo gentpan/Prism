@@ -39,16 +39,14 @@
         fixed = pin
         popup = $('.ac-popup', data).cloneNode(true)
         const key = active.dataset.day
-        const date = new Date(key + 'T12:00:00')
-        $('strong', popup).textContent = date.toLocaleDateString('zh-CN', {
-            year:'numeric', month:'long', day:'numeric', weekday:'short'
-        })
+        const date = $('time', popup)
+        date.dateTime = key
+        date.textContent = active.dataset.date
         const rows = $('.ac-records', popup)
         const content = $('[data-events="' + key + '"]', data)
         if (content) rows.append(content.cloneNode(true))
-        else rows.textContent = '这一天没有发布文章或说说。'
-        $('.ac-day-count', popup).textContent = active.getAttribute('aria-label').split('，').slice(1).join('　')
-        $('header button', popup).onclick = () => close(true)
+        else rows.textContent = '暂无发布'
+        $('button', popup).onclick = () => close(true)
         active.setAttribute('aria-expanded', 'true')
         $('#prism-content').append(popup)
         place()
@@ -91,7 +89,7 @@
         if (!button) return
         if (button === active && fixed) return close()
         show(button, true)
-        if (event.detail === 0) $('header button', popup).focus({preventScroll:true})
+        if (event.detail === 0) $('button', popup).focus({preventScroll:true})
     })
     document.addEventListener('focusin', event => {
         if (ignoreFocus || popup?.contains(event.target)) return

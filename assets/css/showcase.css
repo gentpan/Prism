@@ -1,6 +1,6 @@
 .showcase{
     --surface:var(--paper);--space:clamp(18px,2.6vw,30px);--gap:clamp(16px,2vw,24px);
-    padding-block:clamp(25px,4vw,50px) 72px;font-variant-numeric:tabular-nums
+    padding-bottom:72px;font-variant-numeric:tabular-nums
 }
 [data-night] .showcase{--surface:#1c1c1e}
 .showcase [hidden]{display:none!important}
@@ -25,24 +25,22 @@
     background:var(--surface);border:1px solid var(--line);min-width:0
 }
 .showcase-panel,.showcase-empty{padding:var(--space)}
-.showcase-friends .showcase-body>ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.showcase-friends .showcase-body>ul>li{position:relative;padding:22px 38px 22px 22px;color:var(--soft);font-size:14px;line-height:1.55}
-.showcase-friends .showcase-body>ul>li:not(:has(.friend-avatar)) img:not(.emoji){float:left;width:52px!important;height:52px;margin-right:14px;object-fit:cover}
-.showcase-friends .showcase-body>ul>li{display:flow-root}
-.showcase-friends .showcase-body>ul>li:has(.friend-avatar){padding-left:88px}
+.showcase-friends .showcase-body>ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.showcase-friends .showcase-body>ul>li{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:90px;padding:18px 42px 18px 20px;text-wrap:pretty;color:var(--soft);font-size:14px;line-height:1.55}
+.showcase-friends .showcase-body>ul>li:not(:has(.friend-avatar)) img:not(.emoji){float:left;width:52px!important;height:52px;margin-right:14px;object-fit:contain;clip-path:circle(50%)}
+.showcase-friends .showcase-body>ul>li:has(.friend-avatar){padding-left:80px}
 .friend-avatar{
-    position:absolute;top:50%;left:20px;transform:translateY(-50%);width:52px;height:52px;overflow:hidden;
+    position:absolute;top:50%;left:20px;transform:translateY(-50%);width:46px;height:46px;
     display:grid;place-items:center;background:var(--wash);font-size:23px;font-weight:650;color:var(--ink);border:1px solid var(--line)
 }
-.friend-avatar img{position:absolute;inset:0;width:100%!important;height:100%;object-fit:cover}
-.showcase-friends li:nth-child(3n+1)>.friend-avatar{background:var(--blue-fill);color:white}
-.showcase-friends li:nth-child(3n+2)>.friend-avatar{background:var(--ink);color:var(--paper)}
-.showcase-friends li a{color:var(--ink);font-weight:620;font-size:18px;display:block;margin-bottom:3px}
+.friend-avatar:has(img){background:#fff;color:transparent}
+.friend-avatar img{width:32px!important;height:32px;object-fit:contain;position:absolute;inset:0;margin:auto}
+.showcase-friends li a{color:var(--ink);font-weight:620;font-size:17px;line-height:1.4;display:block}
 .showcase-friends li .friend-name:only-of-type:before{content:'';position:absolute;inset:0}
 .friend-name:after,.showcase-body>.wp-block-media-text :is(h2,h3) a:after{
     content:'';display:inline-block;width:16px;height:16px;background:currentColor;mask:url('../icons/line/external.svg') center/contain no-repeat
 }
-.friend-name:after{position:absolute;right:17px;top:19px;color:var(--soft)}
+.friend-name:after{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--soft)}
 .showcase-friends li:is(:hover,:focus-within) .friend-name,.showcase-friends li:is(:hover,:focus-within) .friend-name:after{color:var(--blue)}
 .showcase-filter,.profile-contact{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .showcase-filter button,.profile-contact a{
@@ -77,8 +75,8 @@
 .profile{overflow:clip}
 .profile-cover{height:136px;margin:calc(-1 * var(--space)) calc(-1 * var(--space)) 0;background-size:cover;background-position:center 41%}
 .profile header{display:flex;align-items:flex-end;gap:16px;margin-top:-30px}
-.profile-photo{display:grid;place-items:center;width:90px;height:90px;flex:none;background:var(--blue-fill);color:white;font-size:36px;font-weight:660;border:5px solid var(--surface);overflow:hidden}
-.profile-photo img{width:100%;height:100%;object-fit:cover}
+.profile-photo{position:relative;display:grid;place-items:center;width:90px;height:90px;flex:none;background:var(--blue-fill);color:white;font-size:36px;font-weight:660;border:5px solid var(--surface)}
+.profile-photo:has(img){color:transparent;background:var(--surface)}
 .profile header h2{font-size:25px;margin-bottom:8px}
 .profile .prose{line-height:1.9;margin-top:18px}
 .profile .prose p{margin:0 0 1em}
@@ -95,9 +93,8 @@
 .profile-reading a img{width:28%;aspect-ratio:1.36;object-fit:cover}
 .profile-reading time{display:block;font-size:13px;color:var(--soft);font-weight:400;margin-top:4px}
 @supports(corner-shape:superellipse(2)){
- .showcase-panel,.showcase-body>.wp-block-media-text,.showcase-empty{border-radius:28px;corner-shape:superellipse(2)}
- .showcase-body .wp-block-media-text__media,.showcase-friends .showcase-body>ul>li,.friend-avatar,.profile-reading a img{border-radius:19px;corner-shape:superellipse(2)}
- .profile-photo{border-radius:32px;corner-shape:superellipse(2)}
+ .showcase-body .wp-block-media-text__media{border-radius:calc(var(--prism-card-radius) - 11px);corner-shape:squircle}
+ .profile-reading a img{border-radius:19px;corner-shape:superellipse(2)}
  .profile-contact a,.showcase-filter button{border-radius:16px;corner-shape:superellipse(2)}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -107,13 +104,15 @@
  .showcase-body>.wp-block-media-text:has(a):hover img{scale:1.035}
 }
 @media(max-width:950px){
- .showcase-friends .showcase-body>ul,.showcase-goods .showcase-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .showcase-goods .showcase-body{grid-template-columns:repeat(2,minmax(0,1fr))}
  .profile-layout{grid-template-columns:1fr}
 }
 @media(max-width:680px){
  .showcase-body,.showcase-friends .showcase-body>ul,.showcase-goods .showcase-body,.showcase-gear .showcase-body{grid-template-columns:1fr}
  .showcase-friends .showcase-body>ul{gap:12px}
- .showcase-friends .showcase-body>ul>li{padding-block:17px}
+ .showcase-friends .showcase-body>ul>li{padding-block:15px;min-height:82px}
+ .showcase-friends .showcase-body>ul>li:has(.friend-avatar){padding-left:70px}
+ .friend-avatar{left:15px;width:42px;height:42px}
  .showcase-body>h2,.profile-reading h2{font-size:18px;gap:7px}
  .showcase-body>h2 small{font-size:13px}
  .showcase-body>h2:before{width:22px;height:22px}

@@ -40,7 +40,13 @@ get_header( null, [ 'hide_category_banner' => true ] );
         <header class="folio-heading<?php if ( $banner ) echo ' has-cover'; ?>">
             <?php if ( $banner ) : ?><img class="folio-banner" alt="" src="<?php echo esc_url( $banner ); ?>" fetchpriority="high"><?php endif; ?>
             <div class="folio-top">
-                <h1><?php echo ( is_category() ? prism_category_icon( $term->term_id ) : '' ) ?: prism_icon( $icon, 36, false, 'line' ); ?><?php echo esc_html( $heading ); ?></h1>
+                <h1>
+                    <?php $badge = is_category() ? prism_category_icon( $term->term_id ) : ''; ?>
+                    <?php if ( $badge ) : echo $badge; else : ?>
+                        <span class="prism-category-icon is-preset" aria-hidden="true" style="--category-icon:url(&quot;<?php echo esc_attr( prism_icon_uri( $icon, false, 'line' ) ); ?>&quot;)"></span>
+                    <?php endif; ?>
+                    <?php echo esc_html( $heading ); ?>
+                </h1>
                 <span class="folio-count"><b><?php echo esc_html( number_format_i18n( $count ) ); ?></b><?php echo esc_html( $unit ); ?></span>
             </div>
             <?php if ( $desc ) : ?><p><?php echo esc_html( $desc ); ?></p><?php endif; ?>
@@ -98,7 +104,7 @@ get_header( null, [ 'hide_category_banner' => true ] );
                 <h3><a href="<?php the_permalink(); ?>"><?php echo $highlight( html_entity_decode( prism_title(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ); ?></a></h3>
                 <?php if ( $text ) : ?><p><?php echo $highlight( $text ); ?></p><?php endif; ?>
                 <div class="folio-tags">
-                    <?php if ( $context ) : ?><span><?php echo esc_html( $context ); ?></span><?php endif; ?>
+                    <?php if ( $context ) : ?><span><?php echo ( 'post' === get_post_type() && $categories ? prism_category_icon( $categories[0]->term_id ) : '' ) . esc_html( $context ); ?></span><?php endif; ?>
                     <?php
                     $shown = 0;
                     foreach ( $tags as $tag ) :

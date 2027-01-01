@@ -1,4 +1,3 @@
-import {groupFilter} from './showcase'
 
 const format=n=>n.toLocaleString('zh-CN')
 function summary(mount,values){
@@ -99,34 +98,42 @@ function visitors(body,mount){
     }
 }
 
-function subscriptions(body,mount){
-    const groups=[]
-    let count=0
-    for(const feed of body.querySelectorAll('ul.wp-block-rss,.rss-unavailable')){
-        const heading=feed.previousElementSibling
-        const title=heading?.matches('h2') ? heading : document.createElement('h2')
-        const card=document.createElement('section')
-        card.className='showcase-panel subscription'
-        feed.before(card)
-        if(title!==heading)title.textContent='订阅动态'
-        groups.push({title:title.textContent.trim(),nodes:[card]})
-        const size=feed.querySelectorAll(':scope > li').length
-        count+=size
-        const total=document.createElement('small')
-        total.textContent=size+' 篇'
-        title.append(total)
-        card.append(title,feed)
-        if(!size && feed.matches('ul')){
-            const message=document.createElement('p')
-            message.textContent='这个订阅源暂无文章。'
-            feed.replaceWith(message)
-        }
+export function watchSubscriptions(){
+    const page=document.querySelector('.subscription-page')
+    const stream=page?.querySelector('[data-subscriptions]')
+    if(!stream)return
+    const form=stream.querySelector('form')
+    form.onchange=()=>form.requestSubmit()
+    const controller=new AbortController()
+    const {signal}=controller
+    let pending=false
+    async function update(){
+        if(pending || document.hidden || !stream.isConnected)return
+        pending=true
+        try{
+            const url=new URL(location.href)
+            url.searchParams.set('prism_feed_fragment','1')
+            const response=await fetch(url,{signal,cache:'no-store',mode:'same-origin'})
+            if(!response.ok)return
+            const doc=new DOMParser().parseFromString(await response.text(),'text/html')
+            const next=doc.querySelector('[data-subscriptions]')
+            if(!next || signal.aborted || stream.contains(document.activeElement))return
+            for(const selector of ['.archive-intro dl','.subscription-status','.subscription-cards','.subscription-pages','.showcase-empty']){
+                const old=page.querySelector(selector),fresh=doc.querySelector(selector)
+                if(!fresh)old?.remove()
+                else if(!old)stream.append(fresh)
+                else if(old.textContent!==fresh.textContent || selector==='.subscription-cards' && old.querySelector('a')?.href!==fresh.querySelector('a')?.href)old.replaceWith(fresh)
+            }
+        }catch{
+            // Leave the last readable page intact until the next check.
+        }finally{pending=false}
     }
-    summary(mount,{'订阅源':groups.length,'文章':count})
-    if(groups.length>1 && new Set(groups.map(g=>g.title)).size===groups.length &&
-        groups.every(g=>g.title && g.nodes[0].parentElement===body)){
-        groupFilter(groups,groups[0].nodes[0],'按订阅源筛选')
-    }
+    stream.addEventListener('error',event=>{
+        if(event.target.matches('.foot-friend-avatar img'))event.target.remove()
+    },{capture:true,signal})
+    const timer=setInterval(update,120000)
+    document.addEventListener('visibilitychange',update,{signal})
+    return ()=>{clearInterval(timer);controller.abort()}
 }
 
 function highlightResults(){
@@ -150,6 +157,5 @@ function highlightResults(){
 export function enhanceDiscovery(mount){
     const body=document.querySelector('.discovery .collection-body')
     if(body?.matches('.collection-visitors'))visitors(body,mount)
-    if(body?.matches('.collection-subscriptions'))subscriptions(body,mount)
     highlightResults()
 }

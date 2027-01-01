@@ -34,14 +34,10 @@
 .home-feed[data-feed=stream] .stream-inner h2{font-size:23px}
 .home-feed[data-feed=stream] .stream-item[data-source=post] .stream-photo img{aspect-ratio:2.5}
 @supports(corner-shape:superellipse(2)){
-    .stream-inner,.stream-photo{corner-shape:superellipse(2);border-radius:26px}
-    .home-feed[data-feed=masonry] .stream-photo{border-bottom-left-radius:0;border-bottom-right-radius:0}
+    .home-feed[data-feed=stream] .stream-photo{corner-shape:superellipse(2);border-radius:26px}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
     .stream-inner:has(a:hover) .stream-photo img{transform:scale(1.025)}
-}
-@media(max-width:920px){
-    body:has(.home-feed){padding-block:18px calc(92px + env(safe-area-inset-bottom))}
 }
 @media(max-width:880px){
     .home-feed[data-feed=masonry] .stream-items{grid-template-columns:repeat(2,minmax(0,1fr))}

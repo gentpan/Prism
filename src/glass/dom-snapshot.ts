@@ -100,7 +100,7 @@ let tried: CanvasRenderingContext2D | null = null
  * tried once on a 1×1 canvas first. `key` is whatever makes it a different picture.
  * A canvas is asked about every time: the page may have drawn such an image into it since.
  */
-function isClean(source: Drawable, key = '') {
+export function isClean(source: Drawable, key = '') {
   const canvas = source instanceof HTMLCanvasElement
   if (canvas && canRead) return canRead(source)
   const known = canvas ? undefined : verdicts.get(source)

@@ -233,7 +233,7 @@ export function GlassSlideToConfirm({
   shimmer = true,
   icon,
   size = 'md',
-  fillClassName = 'bg-[#3291FF] text-white',
+  fillClassName = 'bg-[color:var(--blue-fill)] text-white',
   fill = true,
   mirror = false,
   disabled = false,
@@ -1151,7 +1151,7 @@ export function GlassSlideToConfirm({
       data-glass-host=""
       data-glass-value="0"
       data-state={state}
-      className={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 select-none not-data-[touched]:has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#3291FF] data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
+      className={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 select-none not-data-[touched]:has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--blue-fill)] data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
     >
       <GlassStyles />
       {/* The range input that takes the focus. It covers the track, so a finger exploring the screen

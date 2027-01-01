@@ -13,11 +13,32 @@ add_action( 'after_setup_theme', function () {
 } );
 
 
-// Keep the archive template assigned by earlier Prism previews.
-add_filter( 'page_template_hierarchy', function ( $templates ) {
-    if ( 'archive-list.php' === get_page_template_slug() ) {
-        array_unshift( $templates, 'page-templates/archives.php' );
+// Select variants in the block editor without adding custom shortcodes.
+add_action( 'init', static function () {
+    foreach ( [
+        'core/quote' => [ 'prism-line' => '蓝色竖线', 'prism-paper' => '灰底摘录' ],
+        'core/button' => [ 'prism-download' => '下载按钮' ],
+        'core/code' => [ 'prism-dark' => '深色代码' ],
+    ] as $block => $styles ) {
+        foreach ( $styles as $name => $label ) register_block_style( $block, compact( 'name', 'label' ) );
     }
+} );
+
+// Render existing page assignments without changing the site's stored templates.
+const PRISM_TEMPLATE_ALIASES = [
+    'archive-list.php' => 'page-templates/archives.php',
+    'pages/about.php' => 'page-templates/about.php',
+    'pages/friends.php' => 'page-templates/friends.php',
+    'pages/subscriptions.php' => 'page-templates/subscriptions.php',
+    'page-templates/talks.php' => 'page-templates/notes.php',
+];
+function prism_page_template( $page = null ) {
+    $slug = get_page_template_slug( $page );
+    return PRISM_TEMPLATE_ALIASES[ $slug ] ?? $slug;
+}
+add_filter( 'page_template_hierarchy', function ( $templates ) {
+    $slug = get_page_template_slug();
+    if ( isset( PRISM_TEMPLATE_ALIASES[ $slug ] ) ) array_splice( $templates, 1, 0, [ PRISM_TEMPLATE_ALIASES[ $slug ] ] );
     return $templates;
 } );
 
@@ -53,6 +74,15 @@ function prism_admin_assets( $dependencies = [] ) {
 }
 
 add_action( 'customize_controls_enqueue_scripts', 'prism_admin_assets', 10, 0 );
+
+// Include native upload screens and editors even without a Prism settings panel.
+add_action( 'admin_enqueue_scripts', static function ( $hook ) {
+    if ( ! current_user_can( 'upload_files' ) ) return;
+    if ( in_array( $hook, [
+        'post.php', 'post-new.php', 'media-new.php', 'media-upload.php', 'upload.php',
+        'options-general.php', 'widgets.php', 'site-editor.php',
+    ], true ) ) prism_admin_assets();
+}, 30 );
 
 add_action( 'wp_enqueue_scripts', function () {
     if ( PRISM_PACKED ) {
@@ -116,6 +146,12 @@ function prism_meta() {
 function prism_title() {
     $title = get_the_title();
     return $title !== '' ? $title : '无标题';
+}
+
+function prism_article_categories() {
+    foreach ( get_the_category() as $term ) {
+        printf( '<a href="%s" rel="category tag">%s%s</a>', esc_url( get_category_link( $term ) ), prism_category_icon( $term->term_id ), esc_html( $term->name ) );
+    }
 }
 
 // Render the initial frame with the page, even before the deferred controls load.

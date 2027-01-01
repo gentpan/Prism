@@ -32,12 +32,18 @@ $prism_category = is_category() && empty( $args['hide_category_banner'] ) ? get_
 <a href="#main" class="skip">跳到正文</a>
 <header class="site-header">
     <div class="frame bar">
-        <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-            <?php $logo = prism_logo_src(); if ( $logo ) : ?>
-                <img src="<?php echo esc_url( $logo ); ?>" width="35" height="35" alt="" referrerpolicy="no-referrer" data-no-zoom>
+        <?php
+        $prism_display = prism_layouts()['logo_display'];
+        $prism_title = get_bloginfo( 'name' ) ?: '首页';
+        ?>
+        <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $prism_title ); ?>">
+            <?php if ( 'title' !== $prism_display ) : ?>
+                <?php $logo = prism_logo_src(); if ( $logo ) : ?>
+                    <img src="<?php echo esc_url( $logo ); ?>" width="35" height="35" alt="" referrerpolicy="no-referrer" data-no-zoom>
+                <?php endif; ?>
+                <?php prism_default_logo(); ?>
             <?php endif; ?>
-            <?php prism_default_logo(); ?>
-            <span><?php bloginfo( 'name' ); ?></span>
+            <?php if ( 'logo' !== $prism_display ) : ?><span><?php echo esc_html( $prism_title ); ?></span><?php endif; ?>
         </a>
         <div class="actions prism-ui">
             <a class="boot-tool" href="#lookup" aria-label="搜索"><?php echo prism_icon( 'search', 21, false, 'line' ); ?></a>

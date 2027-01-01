@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function open(field) {
         owner = field
         const item = state(field)
-        dialog.querySelector('.prism-library-target').textContent = item.title || (social ? '页脚社交图标' : '未命名菜单项')
+        dialog.querySelector('.prism-library-target').textContent = item.title || (social ? '社交图标' : '未命名菜单项')
         summary(dialog, item, fieldStyle(field))
         browse(social ? (item.code ? icons[item.code][2] : '社交平台') : '')
         // Don't open a software keyboard over the grid on touch screens.

@@ -3,8 +3,8 @@ if ( post_password_required() ) return;
 $asr = prism_asr_attributes();
 ?>
 <section id="comments" aria-label="评论区">
-    <?php if ( have_comments() ) : ?>
-        <section class="discussion-card" aria-labelledby="discussion">
+    <?php if ( have_comments() || comments_open() ) : ?>
+        <section class="discussion-card" aria-labelledby="discussion" <?php if ( ! have_comments() ) echo 'hidden'; ?>>
             <header class="discussion-head">
                 <h2 class="discussion-heading" id="discussion">
                     <?php echo get_comments_number() ? esc_html( number_format_i18n( get_comments_number() ) ) . ' 条评论' : '评论'; ?>
@@ -14,12 +14,10 @@ $asr = prism_asr_attributes();
                 <?php endif; ?>
             </header>
             <div class="discussion-dialog-root"></div>
-            <ol class="discussion"<?php if ( is_user_logged_in() ) : ?> data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"<?php endif; ?>>
+            <ol class="discussion" data-order="<?php echo esc_attr( get_option( 'comment_order' ) ); ?>"<?php if ( is_user_logged_in() ) : ?> data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"<?php endif; ?>>
                 <?php wp_list_comments( [
                     'style' => 'ol', 'avatar_size' => 44, 'short_ping' => true,
-                    'callback' => static function ( $comment, $args, $depth ) {
-                        get_template_part( 'template-parts/comment', null, compact( 'comment', 'args', 'depth' ) );
-                    },
+                    'callback' => 'prism_render_comment',
                 ] ); ?>
             </ol>
             <?php prism_pagination( true ); ?>

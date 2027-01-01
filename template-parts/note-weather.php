@@ -5,7 +5,6 @@ $kind = $weather['kind'];
 if ( ! $kind ) return;
 $label = prism_weather_labels()[ $kind ];
 $temp = $weather['temperature'];
-$credit = 'open-meteo' === $weather['provider'];
 $details = [
     'partly' => 'M9 8a4 4 0 1 1 7.5 2M13 1v1m6 1-1 1m4 4h-2M7 3l1 1',
     'fog' => 'M4 19h13m-9 3h13',
@@ -15,7 +14,6 @@ $details = [
 ];
 ?>
 <span class="note-weather">
-    <?php if ( $credit ) : ?><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" title="天气数据来自 Open-Meteo"><?php endif; ?>
     <?php if ( in_array( $kind, [ 'sun', 'moon', 'cloud' ], true ) ) : ?>
         <?php echo prism_icon( $kind, 30, false, 'line' ); ?>
     <?php else : ?>
@@ -27,5 +25,4 @@ $details = [
     <?php endif; ?>
     <span><?php echo esc_html( $label ); ?></span>
     <?php if ( '' !== $temp ) : ?><span><?php echo esc_html( $temp ); ?>°C</span><?php endif; ?>
-    <?php if ( $credit ) : ?><span class="screen-reader-text">天气数据来自 Open-Meteo</span></a><?php endif; ?>
 </span>

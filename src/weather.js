@@ -19,10 +19,13 @@ export async function query(endpoint,params){
     }finally{clearTimeout(timer)}
 }
 
-export async function localWeather({latitude,longitude}){
-    // Round before the request. Neither coordinates nor city names enter post meta.
+function approximate({latitude,longitude}){
+    return {latitude:latitude.toFixed(1),longitude:longitude.toFixed(1)}
+}
+
+export async function localWeather(coords){
     const {current}=await query('https://api.open-meteo.com/v1/forecast',{
-        latitude:latitude.toFixed(1),longitude:longitude.toFixed(1),
+        ...approximate(coords),
         current:'temperature_2m,weather_code,is_day'
     })
     const kind=condition(current.weather_code,current.is_day)
@@ -30,9 +33,25 @@ export async function localWeather({latitude,longitude}){
     return {kind,temperature:String(Math.round(current.temperature_2m)),provider:'open-meteo'}
 }
 
-export async function locateWeather(){
+async function cityName(coords){
+    // Only the current browser location is eligible. Never look up stored posts or search results.
+    const {city,locality,principalSubdivision}=await query('https://api.bigdatacloud.net/data/reverse-geocode-client',{
+        ...approximate(coords),localityLanguage:'zh'
+    })
+    const district=typeof locality==='string' && /[区县市]$/.test(locality) ? locality : ''
+    return [city,district,principalSubdivision].find(name=>typeof name==='string' && name.trim())?.trim().slice(0,80) || ''
+}
+
+export async function locateWeather(findPlace){
     const {coords}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{
         enableHighAccuracy:false,timeout:10000,maximumAge:300000
     }))
-    return localWeather(coords)
+    const [weather,place]=await Promise.all([
+        localWeather(coords).catch(()=>null),
+        findPlace ? cityName(coords).catch(()=>'') : ''
+    ])
+    const message=!weather && findPlace && !place ? '未能获取地点和天气，可手动填写地点。'
+        : !weather ? '未能获取天气，可以稍后重试。'
+        : findPlace && !place ? '已获取天气，地点请手动填写。' : ''
+    return {weather,place,message}
 }

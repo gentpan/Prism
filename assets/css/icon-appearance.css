@@ -53,7 +53,7 @@
 .prism-social-override{grid-column:1/-1;min-width:0}
 .prism-social-override summary{cursor:pointer;width:fit-content;font-size:13px}
 .prism-social-override summary span:empty{display:none}
-.prism-social-override summary span{margin-left:10px;color:var(--wp-admin-theme-color,#2271b1)}
+.prism-social-override summary span{margin-left:10px;color:var(--prism-blue)}
 .prism-social-override .prism-social-settings{padding-top:14px}
 .prism-social-settings .button,.prism-icon-field .button,#prism-icon-library .button{
     white-space:nowrap;border-radius:0;margin:0
@@ -102,6 +102,6 @@
 #update-nav-menu #prism-menu-defaults h3{display:flex;align-items:center;gap:8px}
 #update-nav-menu #prism-menu-defaults h3:before{content:'';width:22px;height:22px;background:center / contain no-repeat url('../icons/menu.svg')}
 .prism-social-settings :is(.prism-social-size,.prism-social-color>div):focus-within{
-    outline:1px solid var(--wp-admin-theme-color,#2271b1);border-color:var(--wp-admin-theme-color,#2271b1)
+    outline:1px solid var(--prism-blue);border-color:var(--prism-blue)
 }
 .prism-social-settings :is(.prism-social-size,.prism-social-color) input:focus{outline:0;box-shadow:none}

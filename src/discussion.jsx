@@ -1,4 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react'
+import {createPortal,flushSync} from 'react-dom'
+import {sendForm} from './comment-submit'
 import {Check,Pencil,Reply,X} from 'lucide-react'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {GlassButton} from './glass/glass-button'
@@ -6,25 +8,65 @@ import {commentGlass} from './optics'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {toast} from './toast'
 
-function CommentDialog({target,drafts,onClose}){
+export function locateComment(node){
+    if(!node?.isConnected)return
+    node.tabIndex=-1
+    node.focus({preventScroll:true})
+    node.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+
+function CommentTool({reply=false,author='',onClick}){
+    const label=reply?'回复':'编辑评论'
+    return <GlassTooltip content={label}>
+        <GlassButton {...commentGlass} type="button" className={reply?'open-reply':'open-edit'} onClick={onClick}
+            aria-label={author?label+' '+author:label} aria-haspopup="dialog">
+            {reply?<Reply/>:<Pencil/>}
+        </GlassButton>
+    </GlassTooltip>
+}
+
+// Only hold the receipt for this newly submitted comment in this page's memory.
+export function RecentEdit({id,edit,onSaved}){
+    const [active,setActive]=useState(()=>edit.until>Date.now())
+    const [target,setTarget]=useState(null)
+    const [current,setCurrent]=useState(edit)
+    useLayoutEffect(()=>{
+        const timer=setTimeout(()=>setActive(false),edit.until-Date.now())
+        return ()=>clearTimeout(timer)
+    },[edit])
+    async function update(content){
+        const result=await sendForm(current.url,new URLSearchParams({
+            action:'prism_edit_recent_comment',id,content,token:current.token
+        }))
+        if(result.id!==id)throw Error('未能确认评论修改。')
+        setCurrent({...current,token:result.token,raw:result.raw})
+        onSaved(result)
+    }
+    return <>
+        {active && <CommentTool onClick={event=>setTarget({button:event.currentTarget,original:current.raw})}/>}
+        {target && createPortal(<CommentDialog target={target} update={update} onClose={()=>setTarget(null)}/>,document.body)}
+    </>
+}
+
+function CommentDialog({target,drafts,onClose,update}){
     const {actions,button,author,reply,edit}=target
-    const {id,original}=actions.dataset
-    const copy=actions.closest('.comment-body').querySelector('.comment-copy')
+    const {id,original}=actions?.dataset || {}
+    const copy=actions?.closest('.comment-body').querySelector('.comment-copy')
     const modal=useRef(null)
     const slot=useRef(null)
     const editor=useRef(null)
-    const [editing,setEditing]=useState(!reply)
+    const editing=!reply
     const [phase,setPhase]=useState('idle')
     const locked=phase!=='idle'
     const saveLabel=phase==='saving'?'正在保存评论':phase==='saved'?'评论已保存':'保存修改'
     const [error,setError]=useState('')
-    const [raw,setRaw]=useState(()=>edit?JSON.parse(original):'')
+    const [raw,setRaw]=useState(()=>edit?JSON.parse(original):target.original || '')
     const busy=()=>locked || slot.current.querySelector('#comment')?.readOnly
     function dismiss(){
         if(!busy())onClose()
     }
 
-    // Keep the original form, slider and plugin fields attached to their controllers.
+    // Keep the original form and plugin fields attached to their controllers.
     useLayoutEffect(()=>{
         const dialog=modal.current
         let restore
@@ -32,7 +74,7 @@ function CommentDialog({target,drafts,onClose}){
             const respond=document.getElementById('respond')
             const comment=respond.querySelector('#comment')
             const parent=respond.querySelector('#comment_parent')
-            const previous={id:parent.value,text:comment.value,placeholder:comment.placeholder}
+            const previous={id:parent.value,text:comment.value,placeholder:comment.placeholder,description:comment.getAttribute('aria-describedby')}
             const spacer=document.createElement('div')
             spacer.style.height=respond.offsetHeight+'px'
             respond.replaceWith(spacer)
@@ -40,12 +82,17 @@ function CommentDialog({target,drafts,onClose}){
             parent.value=id
             comment.value=drafts.get(id) || ''
             comment.placeholder='写下你的回复……'
+            comment.setAttribute('aria-describedby','reply-quote')
+            comment.form.dispatchEvent(new CustomEvent('prism:reply',{detail:copy.textContent.trim()}))
             restore=()=>{
                 if(comment.value)drafts.set(id,comment.value)
                 else drafts.delete(id)
                 parent.value=previous.id
                 comment.value=previous.text
                 comment.placeholder=previous.placeholder
+                if(previous.description)comment.setAttribute('aria-describedby',previous.description)
+                else comment.removeAttribute('aria-describedby')
+                comment.form.dispatchEvent(new CustomEvent('prism:reply'))
                 spacer.replaceWith(respond)
             }
         }
@@ -76,6 +123,12 @@ function CommentDialog({target,drafts,onClose}){
         const started=performance.now()
         setError('')
         try{
+            if(update){
+                await update(raw)
+                await showSubmitProgress(started)
+                if(modal.current?.open)setPhase('saved')
+                return
+            }
             const url=new URL(actions.dataset.edit)
             url.searchParams.set('_fields','id,content')
             const response=await fetch(url,{
@@ -107,18 +160,10 @@ function CommentDialog({target,drafts,onClose}){
             <header>
                 <h2 id="comment-dialog-title">{editing?'编辑评论':'回复 '+author}</h2>
                 <div className="prism-ui">
-                    {edit && reply && <GlassButton {...commentGlass} className="tool" type="button"
-                        aria-label={editing?'切换到回复':'编辑评论'} title={editing?'切换到回复':'编辑评论'}
-                        disabled={locked} onClick={()=>{if(!busy())setEditing(!editing)}}>
-                        {editing?<Reply/>:<Pencil/>}
-                    </GlassButton>}
                     <GlassButton {...commentGlass} className="tool" type="button" aria-label="关闭" disabled={locked} onClick={dismiss}><X/></GlassButton>
                 </div>
             </header>
-            <div hidden={editing}>
-                <blockquote>{copy.textContent.trim()}</blockquote>
-                <div ref={slot}/>
-            </div>
+            <div ref={slot} hidden={editing}/>
             {editing && <form className="comment-form edit-form" onSubmit={save}>
                 <textarea ref={editor} value={raw} onChange={e=>setRaw(e.target.value)} maxLength={65525}
                     aria-label="评论内容" readOnly={locked} required/>
@@ -135,7 +180,13 @@ function CommentDialog({target,drafts,onClose}){
     </dialog>
 }
 
-export function initDiscussion(mount){
+function ParentPreview({hash,excerpt}){
+    // Read the visible comment when the tooltip opens, including any inline edits.
+    const parent=document.getElementById(hash.slice(1))
+    return <span className="parent-text">{parent?.querySelector(':scope > .comment-body .comment-copy')?.textContent.trim() || excerpt}</span>
+}
+
+export function initDiscussion(mount,revealFallback){
     const write=document.querySelector('.discussion-head .discussion-write')
     if(write){
         mount(write.parentElement).render(
@@ -146,27 +197,76 @@ export function initDiscussion(mount){
         )
     }
     const list=document.querySelector('#comments .discussion')
-    if(!list || !window.HTMLDialogElement?.prototype.showModal)return
+    if(!list)return
     const root=mount(document.querySelector('.discussion-dialog-root'))
     const drafts=new Map()
     const form=document.querySelector('#respond #commentform')
     const canReply=form?.querySelector('#comment_parent') && form.querySelector('#comment')
-    for(const actions of list.querySelectorAll('.comment-actions')){
-        const reply=canReply && actions.querySelector('.comment-reply-link')
-        const edit=actions.dataset.edit
-        if(!reply && !edit)continue
-        const author=actions.closest('.comment-body').querySelector('.comment-info strong').textContent.trim()
-        actions.classList.add('prism-ui')
-        const label=reply?'回复':'编辑'
-        function open(event){
-            const target={actions,button:event.currentTarget,author,reply,edit}
-            root.render(<CommentDialog target={target} drafts={drafts} onClose={()=>root.render(null)}/>)
+    function enhance(container,receipt){
+        for(const link of container.querySelectorAll('.in-reply-to > a')){
+            const {href,hash,title,textContent}=link
+            mount(link.parentElement).render(
+                <GlassTooltip className="parent-preview" container={document.body} content={()=><ParentPreview hash={hash} excerpt={title}/>}>
+                    <a href={href} aria-label={textContent}>{textContent}</a>
+                </GlassTooltip>
+            )
         }
-        mount(actions).render(<GlassTooltip content={label}>
-            <GlassButton {...commentGlass} className={reply?'open-reply':'open-edit'} onClick={open}
-                aria-label={label+' '+author} aria-haspopup="dialog">
-                {reply?<Reply/>:<Pencil/>}
-            </GlassButton>
-        </GlassTooltip>)
+        if(!window.HTMLDialogElement?.prototype.showModal)return
+        if(receipt?.edit && !container.querySelector('.comment-actions')){
+            const actions=document.createElement('div')
+            actions.className='comment-actions'
+            container.querySelector('.comment-body').append(actions)
+        }
+        for(const actions of container.querySelectorAll('.comment-actions')){
+            const reply=canReply && actions.querySelector('.comment-reply-link')
+            const edit=actions.dataset.edit
+            if(!reply && !edit && !receipt?.edit)continue
+            const body=actions.closest('.comment-body')
+            const author=body.querySelector('.comment-info strong').textContent.trim()
+            actions.classList.add('prism-ui')
+            function open(event,isReply){
+                const target={actions,button:event.currentTarget,author,reply:isReply,edit:!isReply && edit}
+                root.render(<CommentDialog target={target} drafts={drafts} onClose={()=>root.render(null)}/>)
+            }
+            mount(actions).render(<>
+                {edit && <CommentTool author={author} onClick={event=>open(event,false)}/>}
+                {receipt?.edit && <RecentEdit id={receipt.id} edit={receipt.edit}
+                    onSaved={result=>{body.querySelector('.comment-copy').innerHTML=result.rendered}}/>}
+                {reply && <CommentTool reply author={author} onClick={event=>open(event,true)}/>}
+            </>)
+        }
+    }
+    enhance(list)
+    return receipt=>{
+        flushSync(()=>root.render(null))
+        if(!receipt.html)return
+        const template=document.createElement('template')
+        template.innerHTML=receipt.html
+        const item=template.content.querySelector('#comment-'+receipt.id)
+        if(!item){
+            toast.error('评论已提交，暂时无法显示。')
+            return
+        }
+        const parent=receipt.parent && list.querySelector('#comment-'+receipt.parent)
+        let group=list
+        if(parent){
+            group=parent.querySelector(':scope > .children')
+            if(!group){
+                group=document.createElement('ol')
+                group.className='children'
+                parent.append(group)
+            }
+        }
+        if(group===list && list.dataset.order==='desc')group.prepend(item)
+        else group.append(item)
+        list.closest('.discussion-card').hidden=false
+        document.getElementById('discussion').textContent=receipt.count==='0'?'评论':receipt.count+' 条评论'
+        const badge=document.querySelector('[data-comment-count]')
+        if(badge)badge.textContent=receipt.count
+        const body=item.querySelector('.comment-body')
+        const avatar=body.querySelector('.comment-portrait img')
+        if(avatar)revealFallback(avatar)
+        flushSync(()=>enhance(item,receipt))
+        locateComment(body)
     }
 }

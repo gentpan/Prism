@@ -12,11 +12,12 @@ if ( ! $locked ) {
     if ( 'about' === $layout ) {
         $stats = [
             '文章' => (int) wp_count_posts()->publish,
-            '说说' => (int) wp_count_posts( 'prism_note' )->publish,
+            '说说' => array_sum( array_map( static fn( $type ) => (int) wp_count_posts( $type )->publish, prism_note_types() ) ),
             '评论' => (int) wp_count_comments()->approved,
         ];
     } else {
         $friends = 'friends' === $layout;
+        if ( $friends ) $body = prism_bookmark_list( get_post() ) ?: $body;
         $items = $groups = $depth = 0;
         $html = new WP_HTML_Tag_Processor( $body );
         while ( $html->next_tag( [ 'tag_closers' => 'visit' ] ) ) {
@@ -30,9 +31,14 @@ if ( ! $locked ) {
                 ++$depth;
             } elseif ( ! $html->is_tag_closer() ) {
                 if ( $friends && 'LI' === $tag && 1 === $depth ) ++$items;
+                if ( $friends && 'A' === $tag && 1 === $depth ) {
+                    $favicon = prism_friend_favicon( $html->get_attribute( 'href' ) );
+                    if ( $favicon ) $html->set_attribute( 'data-favicon', $favicon );
+                }
                 if ( 'H2' === $tag && ! $depth ) ++$groups;
             }
         }
+        if ( $friends ) $body = $html->get_updated_html();
         $labels = [ 'friends' => '站点', 'gear' => '器材', 'goods' => '好物' ];
         $stats[ $labels[ $layout ] ] = $items;
         if ( $groups ) $stats[ $friends ? '分组' : '分类' ] = $groups;

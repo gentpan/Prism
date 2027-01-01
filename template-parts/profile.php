@@ -7,9 +7,9 @@ $author = get_the_author() ?: get_bloginfo( 'name' );
         <div class="profile-cover" aria-hidden="true" style="background-image:url('<?php echo esc_url( get_theme_file_uri( 'assets/images/wave.webp' ) ); ?>')"></div>
         <header>
             <span class="profile-photo" aria-hidden="true">
+                <?php echo esc_html( wp_html_excerpt( $author, 1 ) ); ?>
                 <?php if ( has_post_thumbnail() ) the_post_thumbnail( 'thumbnail', [ 'alt' => '' ] );
-                elseif ( has_site_icon() ) echo '<img alt="" src="' . esc_url( get_site_icon_url( 192 ) ) . '">';
-                else echo esc_html( wp_html_excerpt( $author, 1 ) ); ?>
+                elseif ( has_site_icon() ) echo '<img alt="" src="' . esc_url( get_site_icon_url( 192 ) ) . '">'; ?>
             </span>
             <h2><?php echo esc_html( $author ); ?></h2>
         </header>

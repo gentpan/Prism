@@ -23,10 +23,12 @@ function prism_load_layout_settings() {
         if ( ! is_string( $value ) || ! isset( $styles[ $value ] ) ) return $fail( '请选择有效的页面样式。' );
         $layout[ $key ] = $value;
     }
-    $limit = filter_var( $data['footer_friends'] ?? 4, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0, 'max_range' => 12 ] ] );
+    $limit = filter_var( $data['footer_friends'] ?? prism_layout_defaults()['footer_friends'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0, 'max_range' => 12 ] ] );
     if ( false === $limit ) return $fail( '页脚友链数量请填写 0 到 12 之间的整数。' );
     $layout['footer_friends'] = $limit;
     $layout['footer_views'] = isset( $data['footer_views'] );
+    $layout['footer_social'] = isset( $data['footer_social'] );
+    $layout['hero_signature'] = sanitize_text_field( $data['hero_signature'] ?? prism_layouts()['hero_signature'] );
     $layout['panels'] = isset( $data['show_panels'] );
     $layout['sources'] = array_values( array_intersect( [ 'post', 'prism_note', 'prism_x_card' ], array_filter( (array) ( $data['sources'] ?? [] ), 'is_string' ) ) );
     if ( ! $layout['sources'] ) return $fail( '请至少选择一种内容来源。' );
@@ -74,6 +76,11 @@ function prism_layout_page() {
                     <label><input type="radio" name="layout[home]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $layout['home'], $key ); ?>><?php echo esc_html( $name ); ?></label>
                 <?php endforeach; ?>
             </div>
+            <label class="hero-signature">一句话签名
+                <input type="text" name="hero_signature" value="<?php echo esc_attr( $layout['hero_signature'] ); ?>"
+                       placeholder="留空时隐藏签名和竖线" aria-describedby="hero-signature-help">
+            </label>
+            <p id="hero-signature-help">显示在首页昵称右侧，建议写一句简短的介绍。</p>
             <label><input type="checkbox" name="show_panels" value="1" <?php checked( $layout['panels'] ); ?>>显示首页顶部的分类图片</label>
             <p>首页直接显示所选布局。文章分类可从导航栏的「更多」打开。</p>
             <h3>瀑布流和社交流的内容来源</h3>
@@ -95,9 +102,11 @@ function prism_layout_page() {
                 <?php endif; ?>
             </div>
             <label class="footer-setting">随机显示 <input class="small-text" type="number" name="footer_friends" min="0" max="12" required value="<?php echo (int) $layout['footer_friends']; ?>"> 个友链</label>
-            <p>从使用「友情链接」模板的公开页面中抽取，每个列表项放一个网站链接。数量不足时显示全部，填 0 隐藏友链栏。</p>
+            <p>从使用「友情链接」模板的公开页面中抽取，每个列表项放一个网站链接。实际显示数量随可用宽度调整，保留完整站名。填 0 隐藏友链栏。</p>
+            <label class="footer-setting"><input type="checkbox" name="footer_social" value="1" <?php checked( $layout['footer_social'] ); ?>>在全站页脚显示社交图标</label>
+            <p>使用「社交图标」中的链接和顺序，首页与内页同步显示。此设置不影响首页昵称旁的图标。</p>
             <label class="footer-setting"><input type="checkbox" name="footer_views" value="1" <?php checked( $layout['footer_views'] ); ?>>统计并显示总浏览量</label>
-            <p>从启用时开始累计前台页面请求，保留总数和近 400 天的每日浏览量，用于「站点统计」页面。整页缓存直接返回的访问不计入。</p>
+            <p>从首次启用统计起累计全站浏览量（PV）。每次打开或刷新前台页面计 1 次，同一访客重复访问也计入。总数和每日记录长期保留，关闭后暂停计数，重新开启后继续累计。</p>
         </section>
         <section class="prism-panel">
             <h2>文章列表样式</h2>
@@ -142,6 +151,41 @@ function prism_layout_page() {
     <?php
 }
 
+function prism_subscriptions_admin() {
+    $sources = [];
+    foreach ( prism_subscription_pages() as $page ) $sources += prism_subscription_sources( $page );
+    $next = wp_next_scheduled( 'prism_sync_feeds' );
+    ?>
+    <section class="prism-panel">
+        <div class="prism-panel-head">
+            <h2>友链订阅 · <?php echo count( $sources ); ?> 个来源</h2>
+            <form method="post">
+                <?php wp_nonce_field( 'prism_refresh_feeds', 'prism_feed_nonce' ); ?>
+                <button class="button button-primary" type="submit">立即同步</button>
+            </form>
+        </div>
+        <p>每小时自动分批检查 RSS 和 Atom。读取失败时保留上次成功的内容。<?php if ( $next ) echo '下次检查 ' . esc_html( wp_date( 'm-d H:i', $next ) ); ?></p>
+        <?php if ( isset( $_GET['queued'] ) ) : ?><p role="status">已安排后台同步，可稍后刷新查看进度。</p><?php endif; ?>
+    </section>
+    <table class="widefat striped">
+        <thead><tr><th>来源</th><th>文章</th><th>最近成功</th><th>状态</th></tr></thead>
+        <tbody>
+        <?php foreach ( $sources as $id => $source ) :
+            $cache = prism_subscription_cache( $id, $source );
+            $status = ! empty( $cache['success'] ) ? '已同步' : '等待同步';
+            if ( ! empty( $cache['error'] ) ) $status = $cache['error'];
+            if ( wp_next_scheduled( 'prism_sync_source', [ $id ] ) ) $status = '排队中';
+            ?>
+            <tr><td><?php echo esc_html( $source['name'] ); ?></td>
+                <td><?php echo count( $cache['items'] ); ?></td>
+                <td><?php echo empty( $cache['success'] ) ? '—' : esc_html( wp_date( 'Y-m-d H:i', $cache['success'] ) ); ?></td>
+                <td><?php echo esc_html( $status ); ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php
+}
+
 // Settings.
 function prism_settings_tabs() {
     $tabs = [
@@ -150,6 +194,7 @@ function prism_settings_tabs() {
         'layouts' => '内容布局',
         'webp' => '图片压缩',
     ];
+    if ( current_user_can( 'manage_options' ) ) $tabs['feeds'] = '友链订阅';
     if ( current_user_can( 'update_themes' ) ) $tabs['updates'] = '版本更新';
     if ( ! prism_bulk_webp_allowed() ) unset( $tabs['webp'] );
     return $tabs;
@@ -193,6 +238,14 @@ function prism_settings_load() {
     $tab = prism_settings_tab();
     prism_admin_assets();
     switch ( $tab ) {
+        case 'feeds':
+            if ( isset( $_POST['prism_feed_nonce'] ) && current_user_can( 'manage_options' ) ) {
+                check_admin_referer( 'prism_refresh_feeds', 'prism_feed_nonce' );
+                prism_subscription_queue();
+                wp_safe_redirect( prism_settings_url( 'feeds', [ 'queued' => 1 ] ) );
+                exit;
+            }
+            break;
         case 'layouts':
             prism_load_layout_settings();
             if ( current_user_can( 'upload_files' ) ) wp_enqueue_media();
@@ -235,6 +288,7 @@ function prism_settings_page() {
         if ( 'social' === $tab ) prism_social_page();
         elseif ( 'updates' === $tab ) prism_update_page();
         elseif ( 'layouts' === $tab ) prism_layout_page();
+        elseif ( 'feeds' === $tab ) prism_subscriptions_admin();
         elseif ( 'webp' === $tab ) {
             ?>
             <section class="prism-panel">

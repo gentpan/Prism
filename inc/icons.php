@@ -131,7 +131,7 @@ function prism_icon_controls( $values, $item = false, $menu = false, $id = 0, $s
     $prefix = $item ? 'prism_social' : 'prism_social_defaults';
     if ( $menu ) $prefix = $item ? 'prism_menu_item[' . (int) $id . ']' : 'prism_menu_defaults';
     $field = static fn( $key ) => $prefix . '[' . $key . ']' . ( $item && ! $menu ? '[]' : '' );
-    $inherit = $menu ? '跟随菜单' : '跟随页脚';
+    $inherit = $menu ? '跟随菜单' : '跟随默认';
     $style = $values['style'] ?? '';
     $styles = prism_icon_style_options();
     if ( ! $menu ) unset( $styles['auto'] );
@@ -372,7 +372,7 @@ add_action( 'customize_register', function ( $customizer ) {
         'type' => 'select',
         'label' => '棱镜图标样式',
         'choices' => prism_icon_style_options(),
-        'description' => '正文和未单独设置的菜单使用此默认值。导航图标在「外观 → 菜单」中设置，页脚图标在「主题设置 → 社交图标」中设置。',
+        'description' => '正文和未单独设置的菜单使用此默认值。导航图标在「外观 → 菜单」中设置，社交图标在「主题设置 → 社交图标」中设置。',
     ] );
     $customizer->add_setting( 'prism_icon_color', [
         'default' => '#202020',
@@ -506,14 +506,23 @@ function prism_category_icon_value( $term_id ) {
 
 function prism_category_icon( $term_id ) {
     $icon = prism_category_icon_value( $term_id );
+    if ( ! $icon ) {
+        [ , $url ] = prism_category_image( $term_id, 'prism_category_badge', 'thumbnail' );
+        if ( $url ) {
+            $icon = '<img src="' . esc_url( $url ) . '" alt="" decoding="async">';
+        } else {
+            $term = get_term( $term_id, 'category' );
+            $defaults = [
+                'wordpress' => 'wordpress', 'code' => 'code', 'trade' => 'web', 'travel' => 'travel', 'life' => 'coffee',
+                '代码' => 'code', '外贸' => 'web', '旅行' => 'travel', '日常' => 'coffee',
+                '随笔' => 'write', '摄影' => 'camera', '设计' => 'pen-tool',
+            ];
+            $icon = 'xf-' . ( $defaults[ $term->slug ?? '' ] ?? $defaults[ $term->name ?? '' ] ?? 'category' );
+        }
+    }
     if ( str_starts_with( $icon, 'xf-' ) ) {
         $uri = prism_icon_uri( substr( $icon, 3 ), false, 'line' );
         return '<span class="prism-category-icon is-preset" aria-hidden="true" style="--category-icon:url(&quot;' . esc_attr( $uri ) . '&quot;)"></span>';
-    }
-    if ( ! $icon ) {
-        [ , $url ] = prism_category_image( $term_id, 'prism_category_badge', 'thumbnail' );
-        if ( ! $url ) return '';
-        $icon = '<img src="' . esc_url( $url ) . '" alt="" decoding="async">';
     }
     return '<span class="prism-category-icon" aria-hidden="true">' . $icon . '</span>';
 }
@@ -749,7 +758,7 @@ function prism_social_links( $limit = 0 ) {
         }
         $vars = sprintf( '--social-size:%dpx;--social-ink:%s;--social-night:%s;--social-bg:%s', $look['size'], $color, $night, $background );
         if ( str_starts_with( $code, 'xf-' ) ) {
-            $id = 'xf-social-' . substr( $color, 1 );
+            $id = ( $limit ? 'xf-hero-social-' : 'xf-social-' ) . substr( $color, 1 );
             $filters[ $id ] = $channels;
             $vars .= sprintf( ';--social-filter:url("#%s");--social-night-filter:%surl("#%s")', $id, $night === $color ? '' : 'invert(1) ', $id );
         }
@@ -757,14 +766,13 @@ function prism_social_links( $limit = 0 ) {
             $url, esc_attr( $item['name'] ), esc_attr( $vars ), $icon );
         if ( $limit && ++$shown >= $limit ) break;
     }
-    // The footer mounts React inside .footer-tools, so keep filter definitions outside that node.
-    if ( $filters ) {
-        add_action( 'wp_footer', static function () use ( $filters ) {
-            foreach ( $filters as $id => $channels ) {
-                prism_print_icon_filter( $id, $channels );
-            }
-        } );
-    }
+    if ( ! $filters ) return;
+    $print_filters = static function () use ( $filters ) {
+        foreach ( $filters as $id => $channels ) prism_print_icon_filter( $id, $channels );
+    };
+    // Hero filters travel with the PJAX content. Footer filters stay outside the React root.
+    if ( $limit ) $print_filters();
+    else add_action( 'wp_footer', $print_filters );
 }
 
 function prism_load_social_settings() {
@@ -859,14 +867,14 @@ function prism_social_page() {
         $defaults = prism_social_posted_defaults();
         $rows = prism_social_rows();
     } elseif ( isset( $_GET['updated'] ) ) {
-        add_settings_error( 'prism_social', 'saved', '页脚社交图标已保存。', 'success' );
+        add_settings_error( 'prism_social', 'saved', '社交图标已保存。', 'success' );
     }
     ?>
         <?php settings_errors( 'prism_social' ); ?>
         <form method="post">
             <?php wp_nonce_field( 'prism_social', 'prism_social_nonce' ); ?>
             <section class="prism-panel" id="prism-social-defaults">
-                <h2>页脚图标外观</h2>
+                <h2>社交图标外观</h2>
                 <?php prism_icon_controls( $defaults ); ?>
                 <div class="prism-social-preview hide-if-no-js">
                     <strong>图标预览</strong><div id="prism-social-samples"></div>
@@ -878,7 +886,7 @@ function prism_social_page() {
                     <h2>社交链接</h2>
                     <span class="prism-count" id="prism-social-count" aria-live="polite"><?php echo count( $rows ); ?> 项</span>
                 </div>
-                <p class="description">页脚按列表顺序显示图标，悬停时显示名称。</p>
+                <p class="description">首页昵称旁显示前四个图标。在「内容布局 → 页脚」开启社交图标后，全站页脚按列表顺序显示全部图标。</p>
                 <div id="prism-social-list">
                     <?php foreach ( $rows ?: [ [] ] as $row ) prism_social_row( $row ); ?>
                 </div>

@@ -21,10 +21,11 @@ function PhotoLoading(){
 
 function EnlargedPhoto({link,direction}){
     const [status,setStatus]=useState('pending')
+    const caption=link.dataset.photoCaption
     function show(event){
         setStatus('ready')
         if(reduced.matches)return
-        const photo=event.currentTarget
+        const photo=event.currentTarget.parentElement
         if(direction){
             photo.animate([{transform:`translateX(${direction*48}px)`,opacity:.5},{transform:'none',opacity:1}],
                 {duration:200,easing:'ease-out'})
@@ -41,7 +42,10 @@ function EnlargedPhoto({link,direction}){
     return <>
         {status==='pending' && <PhotoLoading/>}
         {status==='error'?<p role="alert">原图加载失败</p>:
-            <img src={link.href} alt={link.querySelector('img').alt} draggable={false} onLoad={show} onError={()=>setStatus('error')}/>}
+            <span className="photo-frame">
+                <img src={link.href} alt={link.querySelector('img').alt} draggable={false} onLoad={show} onError={()=>setStatus('error')}/>
+                {status==='ready' && caption && <span className="photo-caption">{caption}</span>}
+            </span>}
     </>
 }
 
@@ -123,9 +127,30 @@ function openViewer(link){
     return close
 }
 
+// Keep the original caption for screen readers. Only overlay a single photo's plain label.
+function attachCaption(img,link){
+    if(!link.closest('.single-post .article-body > .prose') || link.dataset.photoCaption)return
+    const figure=img.closest('figure,.wp-caption')
+    const caption=figure?.querySelector(':scope > figcaption,:scope > .wp-caption-text')
+    const legacy=img.closest('[data-title]')
+    if(caption && (figure.querySelectorAll('img').length!==1 || caption.querySelector('a,button,input,video')))return
+    const title=legacy===img || legacy?.querySelectorAll('img').length===1 ? legacy.dataset.title : ''
+    const text=caption?.textContent.trim() || title?.trim() || img.title.trim()
+    if(!text)return
+    const label=document.createElement('span')
+    label.className='photo-caption'
+    label.textContent=text
+    if(caption){
+        caption.classList.add('screen-reader-text')
+        label.setAttribute('aria-hidden','true')
+    }
+    link.dataset.photoCaption=text
+    link.append(label)
+}
+
 // Preserve author links, native block lightboxes and non-photographic inline icons.
 function contentLink(img){
-    if(img.matches('.emoji,.wp-smiley,.prism-icon') || img.closest('button,.wp-lightbox-container,[data-no-zoom]'))return
+    if(img.matches('.emoji,.wp-smiley,.prism-icon,.avatar,.wp-block-latest-comments__comment-avatar') || img.closest('button,.wp-block-avatar,.wp-lightbox-container,[data-no-zoom]'))return
     let link=img.closest('a')
     if(link){
         if(link.hasAttribute('download') || link.target || !/^https?:$/.test(link.protocol) ||
@@ -160,11 +185,24 @@ export function watchImages(page){
     },{rootMargin:'100px'})
 
     function watch(img,host){
+        const cover=host.matches('.home-feed :is(.entry-photo,.stream-photo)')
         let timer,slot,overlay
+        let nearby=!observer
         function reveal(){
+            if(cover){
+                nearby=true
+                if(img.dataset.coverSrc){
+                    if(img.dataset.coverSrcset)img.srcset=img.dataset.coverSrcset
+                    img.src=img.dataset.coverSrc
+                    delete img.dataset.coverSrcset
+                    delete img.dataset.coverSrc
+                }
+                if(img.complete && (img.naturalWidth || img.currentSrc))return settle()
+            }
+            // Show the skeleton immediately, but skip the spinner on fast loads.
             if(slot || timer)return
             timer=setTimeout(()=>{
-                if(img.complete && (img.naturalWidth || img.currentSrc))return settle()
+                if(!cover && img.complete && (img.naturalWidth || img.currentSrc))return settle()
                 slot=document.createElement('span')
                 slot.style.display='contents'
                 host.append(slot)
@@ -173,13 +211,20 @@ export function watchImages(page){
             },150)
         }
         function hide(){
+            nearby=false
             clearTimeout(timer)
             timer=null
             overlay?.unmount()
             slot?.remove()
             slot=overlay=null
         }
-        function settle(){
+        async function settle(){
+            // Native lazy loading can finish well before a cover enters the viewport.
+            if(cover && pending.has(img)){
+                if(!nearby)return
+                if(img.naturalWidth && img.decode)await img.decode().catch(()=>{})
+                if(!nearby || !img.complete || events.signal.aborted)return
+            }
             observer?.unobserve(img)
             pending.delete(img)
             hide()
@@ -189,18 +234,25 @@ export function watchImages(page){
         // WebKit can report complete before choosing a lazy srcset candidate.
         // Keep listening for subsequent source changes, including error recovery.
         for(const type of ['load','error'])img.addEventListener(type,settle,{signal:events.signal})
-        if(img.complete && img.naturalWidth)return
+        if(!cover && img.complete && img.naturalWidth)return
         host.classList.add('is-pending')
         pending.set(img,{reveal,hide})
         if(observer)observer.observe(img)
         else reveal()
     }
-    for(const img of page.querySelectorAll('.prism-photo img,.prose img,.sea,.category-panels a>img,.showcase-body .wp-block-media-text__media img')){
-        const host=img.closest('.prism-photo,.mast,.category-panels a') || contentLink(img)
-        if(!host)continue
-        if(host.matches(zoomLink))host.setAttribute('aria-haspopup','dialog')
-        watch(img,host)
+    function scan(container){
+        for(const img of container.querySelectorAll('.prism-photo img,.prose img,.sea,.category-panels a>img,.showcase-body .wp-block-media-text__media img')){
+            const host=img.closest('.prism-photo,.mast,.category-panels a') || contentLink(img)
+            if(!host)continue
+            if(host.matches(zoomLink)){
+                host.setAttribute('aria-haspopup','dialog')
+                attachCaption(img,host)
+            }
+            watch(img,host)
+        }
     }
+    scan(page)
+    page.addEventListener('prism:notes-added',event=>event.detail.forEach(scan),{signal:events.signal})
     page.addEventListener('click',event=>{
         const link=event.target.closest(zoomLink)
         if(!link || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)return

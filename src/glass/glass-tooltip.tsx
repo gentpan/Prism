@@ -6,11 +6,12 @@ import { GlassLayer } from './glass-layer'
 
 // UI SDK positions the popup in the top layer and handles hover, focus, touch and Escape.
 // Only allocate a lens while the tooltip is shown.
-export function GlassTooltip({ children, anchor, content, className = '', side = 'top', disabled = false, pinned = false }: {
+export function GlassTooltip({ children, anchor, container, content, className = '', side = 'top', disabled = false, pinned = false }: {
   children: ReactElement<{ 'aria-label'?: string }>
   side?: 'top' | 'bottom' | 'left'
   anchor?: HTMLElement
-  content?: ReactNode
+  container?: HTMLElement
+  content?: ReactNode | (() => ReactNode)
   className?: string
   disabled?: boolean
   pinned?: boolean
@@ -21,10 +22,10 @@ export function GlassTooltip({ children, anchor, content, className = '', side =
   return (
     <Tooltip open={open || pinned} disabled={disabled} delay={420} closeDelay={70} type="label" onOpenChange={setOpen}>
       <TooltipTrigger render={children} />
-      <TooltipContent anchor={anchor} side={side} sideOffset={anchor ? 16 : 9} collisionPadding={10} className={`prism-ui prism-hint ${className}`} data-glass-skip="">
+      <TooltipContent anchor={anchor} container={container} side={side} sideOffset={anchor ? 16 : 9} collisionPadding={10} className={`prism-ui prism-hint ${className}`} data-glass-skip="">
         <span data-glass-host="">
           {(open || pinned) && <GlassLayer tint={0.79} blur={8} swell={false} pull={false} />}
-          {content ?? label}
+          {typeof content === 'function' ? (open || pinned) && content() : content ?? label}
         </span>
       </TooltipContent>
     </Tooltip>

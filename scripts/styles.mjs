@@ -11,8 +11,8 @@ function compile(names, packed) {
     root.walkRules(rule=>{if(rule.selector.includes('.prism-fa') && !rule.selector.includes('svg'))rule.remove()})
   }
   root.walkDecls(decl=>{
-    decl.value=decl.value.replace(/url\(['"]?(?:\.\.\/|assets\/)icons\/([\w/-]+\.svg)['"]?\)/g,
-      (_,path)=>'url(data:image/svg+xml;base64,'+readFileSync('assets/icons/'+path).toString('base64')+')')
+    decl.value=decl.value.replace(/url\(['"]?(?:\.\.\/|assets\/)((?:icons|images)\/[\w/-]+\.svg)['"]?\)/g,
+      (_,path)=>'url(data:image/svg+xml;base64,'+readFileSync('assets/'+path).toString('base64')+')')
     if(!packed) decl.value=decl.value.replaceAll('../fonts/','fonts/')
   })
   const result=transformSync(root.toString(),{loader:'css',minify:true,legalComments:'inline'})

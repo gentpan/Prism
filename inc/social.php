@@ -4,6 +4,12 @@ defined( 'ABSPATH' ) || exit;
 // Notes.
 // Notes can join the mixed home layouts without entering search results.
 add_action( 'init', function () {
+    if ( ! post_type_exists( 'talk' ) && in_array( 'talk', prism_note_types(), true ) ) {
+        register_post_type( 'talk', [
+            'label' => '旧说说', 'public' => false, 'show_ui' => true, 'show_in_menu' => 'edit.php?post_type=prism_note',
+            'rewrite' => false, 'query_var' => false, 'supports' => [ 'editor', 'author', 'thumbnail', 'comments' ],
+        ] );
+    }
     register_post_type( 'prism_note', [
         'label' => '说说',
         'labels' => [
@@ -19,23 +25,38 @@ add_action( 'init', function () {
 } );
 
 function prism_note_photo( $note ) {
-    $attrs = [ 'data-no-zoom' => 'true', 'decoding' => 'async' ];
-    $photo = get_the_post_thumbnail( $note, 'medium_large', $attrs );
+    $photo = prism_feed_thumbnail( $note );
     if ( $photo ) return $photo;
 
     $html = new WP_HTML_Tag_Processor( $note->post_content );
     while ( $html->next_tag( 'img' ) ) {
         $src = esc_url( (string) $html->get_attribute( 'src' ), [ 'http', 'https' ] );
         if ( ! $src ) continue;
-        return sprintf( '<img loading="lazy" data-no-zoom src="%s" alt="%s">',
+        return sprintf( '<img loading="lazy" decoding="async" data-no-zoom src="%s" alt="%s">',
             $src, esc_attr( (string) $html->get_attribute( 'alt' ) )
         );
     }
     return '';
 }
 
-function prism_note_summary( $note ) {
-    $text = trim( wp_strip_all_tags( strip_shortcodes( $note->post_content ), true ) );
+// Use the same complete hashtags for the home summary and the note index.
+// Skip HTML attributes, links and code so anchors and examples stay intact.
+function prism_extract_note_keywords( $content, &$keywords ) {
+    $keywords = [];
+    $pattern = '~(?:<(pre|code|a|script|style)\b[^>]*>.*?</\1>|<[^>]+>)(*SKIP)(*F)'
+        . '|(?<![a-zA-Z0-9_/#＃])[#＃]([\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*)~isu';
+    $clean = preg_replace_callback( $pattern, static function ( $match ) use ( &$keywords ) {
+        $keywords[] = $match[2];
+        return '';
+    }, $content );
+    $keywords = array_unique( $keywords );
+    return $clean ?? $content;
+}
+
+function prism_note_summary( $note, &$keywords = null ) {
+    $content = strip_shortcodes( $note->post_content );
+    if ( null !== $keywords ) $content = prism_extract_note_keywords( $content, $keywords );
+    $text = trim( wp_strip_all_tags( $content, true ) );
     return $text ? wp_html_excerpt( $text, 100, '…' ) : '分享了新的动态';
 }
 
@@ -50,21 +71,31 @@ add_filter( 'the_title', function ( $title, $id ) {
 // note in wp-admin also removes terms that no longer appear in the text.
 add_action( 'save_post_prism_note', static function ( $id, $post ) {
     if ( wp_is_post_autosave( $id ) || wp_is_post_revision( $id ) ) return;
-    $text = preg_replace( '~<(pre|code|a|script|style)\b[^>]*>.*?</\1>~is', ' ', $post->post_content );
-    $text = wp_strip_all_tags( preg_replace( '~<[^>]+>~', ' ', $text ) );
-    preg_match_all( '~(?<![a-zA-Z0-9_/#＃])[#＃]([\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*)~u', $text, $matches );
-    $keywords = array_unique( $matches[1] );
+    prism_extract_note_keywords( $post->post_content, $keywords );
     $previous = get_post_meta( $id, '_prism_note_keyword' );
     foreach ( array_diff( $previous, $keywords ) as $word ) delete_post_meta( $id, '_prism_note_keyword', $word );
     foreach ( array_diff( $keywords, $previous ) as $word ) add_post_meta( $id, '_prism_note_keyword', $word );
 }, 10, 2 );
 
-function prism_notes_query( $limit, $page = 1, $note_id = 0, $keyword = '' ) {
+// Only expose legacy talks on sites that already have a public talks page.
+function prism_note_types() {
+    static $types;
+    if ( ! isset( $types ) ) {
+        $types = [ 'prism_note' ];
+        if ( prism_public_template_page( 'page-templates/talks.php' ) ) $types[] = 'talk';
+    }
+    return $types;
+}
+
+function prism_notes_query( $limit, $page = 1, $note_id = 0, $keyword = '', $day = null ) {
     $args = [
-        'post_type' => 'prism_note', 'post_status' => 'publish', 'p' => $note_id, 'has_password' => false,
+        'post_type' => prism_note_types(), 'post_status' => 'publish', 'p' => $note_id, 'has_password' => false,
         'posts_per_page' => $limit, 'paged' => $page, 'no_found_rows' => 1 === $limit,
         'orderby' => [ 'date' => 'DESC', 'ID' => 'DESC' ],
     ];
+    if ( $day ) $args['date_query'] = [ [
+        'year' => (int) $day->format( 'Y' ), 'month' => (int) $day->format( 'n' ), 'day' => (int) $day->format( 'j' ),
+    ] ];
     if ( '' !== $keyword ) {
         $args['meta_key'] = '_prism_note_keyword';
         $args['meta_value'] = $keyword;
@@ -101,6 +132,15 @@ function prism_note_likes( $id, $voter ) {
     return [ 'likes' => count( $votes ), 'liked' => in_array( $voter, $votes, true ) ];
 }
 
+function prism_note_comment_row( $comment ) {
+    return [
+        'id' => (int) $comment->comment_ID,
+        'name' => wp_strip_all_tags( get_comment_author( $comment ) ) ?: '访客',
+        'date' => get_comment_date( 'Y.m.d H:i', $comment ),
+        'text' => wp_specialchars_decode( wp_strip_all_tags( $comment->comment_content ), ENT_QUOTES ),
+    ];
+}
+
 // Fetch a short page only when a reader opens this card. Never include emails or pending replies.
 function prism_note_replies( $id, $offset = 0 ) {
     $comments = get_comments( [
@@ -109,12 +149,7 @@ function prism_note_replies( $id, $offset = 0 ) {
     ] );
     $rows = [];
     foreach ( array_slice( $comments, 0, 10 ) as $comment ) {
-        $rows[] = [
-            'id' => (int) $comment->comment_ID,
-            'name' => wp_strip_all_tags( get_comment_author( $comment ) ) ?: '访客',
-            'date' => get_comment_date( 'Y.m.d H:i', $comment ),
-            'text' => wp_specialchars_decode( wp_strip_all_tags( $comment->comment_content ), ENT_QUOTES ),
-        ];
+        $rows[] = prism_note_comment_row( $comment );
     }
     return [ 'rows' => $rows, 'more' => count( $comments ) > 10, 'count' => (int) get_comments_number( $id ) ];
 }
@@ -125,7 +160,7 @@ function prism_note_interact() {
         wp_send_json_error( '页面已过期，请刷新后重试。', 403 );
     }
     $note = get_post( $id );
-    if ( ! $id || ! $note || 'prism_note' !== $note->post_type || 'publish' !== $note->post_status || '' !== $note->post_password ) {
+    if ( ! $id || ! $note || ! in_array( $note->post_type, prism_note_types(), true ) || 'publish' !== $note->post_status || '' !== $note->post_password ) {
         wp_send_json_error( '这条说说已不可用。', 404 );
     }
     if ( isset( $_POST['offset'] ) ) wp_send_json_success( prism_note_replies( $id, absint( $_POST['offset'] ) ) );
@@ -218,7 +253,7 @@ add_action( 'wp_ajax_prism_publish_note', static function () {
         if ( ! $src ) $fail( '无法读取图片，请重新选择。' );
         $content .= sprintf( "\n\n" . '<img class="wp-image-%d" src="%s" alt="">', $id, esc_url( $src ) );
     }
-    $place = sanitize_text_field( $field( 'place' ) );
+    $place = prism_clean_note_place( $field( 'place' ) );
     if ( $place ) update_post_meta( $post, '_prism_note_place', wp_slash( $place ) );
     $weather = prism_clean_weather( json_decode( $field( 'weather' ), true ) );
     if ( $weather['kind'] ) update_post_meta( $post, '_prism_weather', $weather );
@@ -235,7 +270,11 @@ function prism_weather_labels() {
     ];
 }
 
-// Only the public snapshot is stored. Location is never part of the post data.
+// The public place label is separate from the snapshot. Do not persist coordinates.
+function prism_clean_note_place( $value ) {
+    return is_string( $value ) ? wp_html_excerpt( sanitize_text_field( $value ), 80 ) : '';
+}
+
 function prism_clean_weather( $value ) {
     $kind = $value['kind'] ?? '';
     if ( ! is_string( $kind ) || ! isset( prism_weather_labels()[ $kind ] ) ) {
@@ -250,6 +289,11 @@ function prism_clean_weather( $value ) {
 }
 
 add_action( 'init', static function () {
+    register_post_meta( 'prism_note', '_prism_note_place', [
+        'type' => 'string', 'single' => true, 'default' => '', 'show_in_rest' => true,
+        'sanitize_callback' => 'prism_clean_note_place', 'revisions_enabled' => true,
+        'auth_callback' => static fn( $allowed, $key, $id ) => current_user_can( 'edit_post', $id ),
+    ] );
     register_post_meta( 'prism_note', '_prism_weather', [
         'type' => 'object', 'single' => true, 'default' => prism_clean_weather( [] ),
         'show_in_rest' => [ 'schema' => [
@@ -276,6 +320,7 @@ if ( is_admin() ) {
         prism_admin_assets( $deps );
         wp_localize_script( 'prism-admin', 'prismWeather', [
             'block' => $block, 'labels' => prism_weather_labels(),
+            'place' => get_post_meta( $post->ID, '_prism_note_place', true ),
             'value' => prism_clean_weather( get_post_meta( $post->ID, '_prism_weather', true ) ),
         ] );
 
@@ -283,7 +328,7 @@ if ( is_admin() ) {
 
     add_action( 'add_meta_boxes_prism_note', static function () {
         if ( get_current_screen()->is_block_editor() ) return;
-        add_meta_box( 'prism-note-weather', '天气', static function ( $post ) {
+        add_meta_box( 'prism-note-weather', '地点与天气', static function ( $post ) {
             wp_nonce_field( 'prism_weather_' . $post->ID, 'prism_weather_nonce' );
             echo '<div id="prism-weather-editor"></div>';
         }, 'prism_note', 'side' );
@@ -293,6 +338,11 @@ if ( is_admin() ) {
         if ( ! isset( $_POST['prism_weather_nonce'], $_POST['prism_weather'] )
             || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['prism_weather_nonce'] ) ), 'prism_weather_' . $id )
             || wp_is_post_autosave( $id ) || wp_is_post_revision( $id ) || ! current_user_can( 'edit_post', $id ) ) return;
+        if ( isset( $_POST['prism_note_place'] ) ) {
+            $place = prism_clean_note_place( wp_unslash( $_POST['prism_note_place'] ) );
+            if ( '' === $place ) delete_post_meta( $id, '_prism_note_place' );
+            else update_post_meta( $id, '_prism_note_place', wp_slash( $place ) );
+        }
         $value = prism_clean_weather( wp_unslash( $_POST['prism_weather'] ) );
         if ( ! $value['kind'] ) delete_post_meta( $id, '_prism_weather' );
         else update_post_meta( $id, '_prism_weather', $value );
@@ -348,24 +398,97 @@ add_filter( 'comment_form_fields', function ( $fields ) {
     return $identity + $fields;
 } );
 
-// Only the enhanced form requests a receipt. Core has already validated and
-// stored the comment, processed cookies and prepared the moderation URL here.
-add_filter( 'comment_post_redirect', function ( $location, $comment ) {
-    if ( '1' !== ( $_SERVER['HTTP_X_PRISM_COMMENT'] ?? '' ) ) {
-        return $location;
+// Only the private submission receipt grants a short edit window. Never put the key in page HTML.
+function prism_comment_edit_key( $comment ) {
+    return wp_hash( implode( '|', [ 'prism-edit', $comment->comment_ID, $comment->comment_date_gmt,
+        $comment->user_id, wp_get_session_token(), $comment->comment_content ] ) );
+}
+
+function prism_comment_edit_window( $comment ) {
+    return strtotime( $comment->comment_date_gmt . ' UTC' ) + MINUTE_IN_SECONDS - time();
+}
+
+function prism_edit_recent_comment() {
+    $id = absint( $_POST['id'] ?? 0 );
+    $item = $id ? get_comment( $id ) : null;
+    $token = $_POST['token'] ?? '';
+    if ( ! $item || ! is_string( $token ) || ! hash_equals( prism_comment_edit_key( $item ), $token ) ||
+        (int) $item->user_id !== get_current_user_id() || prism_comment_edit_window( $item ) <= 0 ||
+        ! in_array( $item->comment_approved, [ '0', '1' ], true ) || ! comments_open( $item->comment_post_ID ) ||
+        post_password_required( $item->comment_post_ID ) ) {
+        wp_send_json_error( '编辑已过期或评论不可编辑。', 403 );
     }
-    $status = wp_get_comment_status( $comment );
-    if ( 'prism_note' === get_post_type( $comment->comment_post_ID ) ) {
-        wp_send_json_success( [
-            'status' => 'approved' === $status ? 'approved' : 'submitted',
-            'discussion' => prism_note_replies( $comment->comment_post_ID ),
-        ] );
+    $text = is_string( $_POST['content'] ?? null ) ? trim( wp_unslash( $_POST['content'] ) ) : '';
+    $text = wp_kses( $text, 'pre_comment_content' );
+    if ( '' === trim( wp_strip_all_tags( $text ) ) || strlen( $text ) > 65525 ) {
+        wp_send_json_error( '评论内容为空或过长。', 400 );
     }
+    // Recheck moderation. A visitor edit cannot publish a held comment.
+    $data = $item->to_array();
+    $data['comment_content'] = $text;
+    if ( function_exists( 'wp_check_comment_data' ) ) {
+        $status = wp_check_comment_data( $data );
+    } else {
+        $args = [ $item->comment_author, $item->comment_author_email, $item->comment_author_url, $text, $item->comment_author_IP, $item->comment_agent ];
+        $status = wp_check_comment_disallowed_list( ...$args ) ? 'spam' : (int) check_comment( ...array_merge( $args, [ $item->comment_type ] ) );
+        $status = apply_filters( 'pre_comment_approved', $status, $data );
+    }
+    if ( ! in_array( $status, [ 0, 1, '0', '1' ], true ) || ( '1' === $item->comment_approved && ! $status ) ) {
+        wp_send_json_error( '修改后的内容未通过审核，已保留原评论。', 400 );
+    }
+    $updated = wp_update_comment( [ 'comment_ID' => $id, 'comment_content' => wp_slash( $text ) ], true );
+    if ( is_wp_error( $updated ) || false === $updated ) wp_send_json_error( '未能保存修改，请重试。', 400 );
+    $item = get_comment( $id );
     wp_send_json_success( [
-        'id'     => (int) $comment->comment_ID,
-        'status' => in_array( $status, [ 'approved', 'unapproved' ], true ) ? $status : 'submitted',
-        'url'    => wp_validate_redirect( $location, get_permalink( $comment->comment_post_ID ) ),
+        'id' => $id, 'token' => prism_comment_edit_key( $item ), 'raw' => $item->comment_content,
+        'text' => wp_specialchars_decode( wp_strip_all_tags( $item->comment_content ), ENT_QUOTES ),
+        'rendered' => apply_filters( 'comment_text', get_comment_text( $item ), $item, [] ),
     ] );
+}
+add_action( 'wp_ajax_prism_edit_recent_comment', 'prism_edit_recent_comment' );
+add_action( 'wp_ajax_nopriv_prism_edit_recent_comment', 'prism_edit_recent_comment' );
+
+function prism_render_comment( $comment, $args, $depth ) {
+    get_template_part( 'template-parts/comment', null, compact( 'comment', 'args', 'depth' ) );
+}
+
+// WordPress has already validated and stored this comment and processed cookies.
+add_filter( 'comment_post_redirect', function ( $location, $comment ) {
+    if ( '1' !== ( $_SERVER['HTTP_X_PRISM_COMMENT'] ?? '' ) ) return $location;
+    $id = (int) $comment->comment_ID;
+    $post_id = (int) $comment->comment_post_ID;
+    $status = wp_get_comment_status( $comment );
+    $note = in_array( get_post_type( $post_id ), prism_note_types(), true );
+    $receipt = [ 'id' => $id, 'status' => 'submitted' ];
+    if ( in_array( $status, [ 'approved', 'unapproved' ], true ) ) {
+        $receipt['status'] = $status;
+        $receipt['count'] = number_format_i18n( get_comments_number( $post_id ) );
+        if ( $note || ! current_user_can( 'edit_comment', $id ) ) {
+            $receipt['edit'] = [
+                'url' => admin_url( 'admin-ajax.php' ), 'token' => prism_comment_edit_key( $comment ),
+                'raw' => $comment->comment_content, 'seconds' => max( 0, prism_comment_edit_window( $comment ) ),
+            ];
+        }
+        if ( $note ) {
+            $receipt['row'] = prism_note_comment_row( $comment );
+        } else {
+            $receipt['parent'] = (int) $comment->comment_parent;
+            $depth = 1;
+            $max = get_option( 'thread_comments' ) ? (int) get_option( 'thread_comments_depth' ) : 1;
+            $parent = $receipt['parent'];
+            while ( $parent && $depth < $max && ( $ancestor = get_comment( $parent ) ) ) {
+                ++$depth;
+                $parent = $ancestor->comment_parent;
+            }
+            $receipt['html'] = wp_list_comments( [
+                'style' => 'ol', 'avatar_size' => 44, 'echo' => false, 'page' => 1, 'per_page' => 1,
+                'max_depth' => $max, 'callback' => static function ( $item, $args ) use ( $depth ) {
+                    prism_render_comment( $item, $args, $depth );
+                },
+            ], [ $comment ] );
+        }
+    }
+    wp_send_json_success( $receipt );
 }, PHP_INT_MAX, 2 );
 
 // Normalize before WordPress chooses its default scheme, including native form submissions.
@@ -398,7 +521,10 @@ function prism_comment_identity() {
             <span>欢迎回来，<strong><?php echo esc_html( $name ); ?></strong></span>
             <span class="identity-role"><?php echo prism_icon( $admin ? 'security' : 'verified', 15, false, 'line' ); ?><?php echo $admin ? '管理员' : '已登录'; ?></span>
         </div>
-        <div class="identity-tools">
+        <div class="identity-tools"<?php if ( ! $admin ) : ?>
+            data-endpoint="<?php echo esc_url( rest_url( 'wp/v2/users/me' ) ); ?>"
+            data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"
+            data-website="<?php echo esc_attr( $account->user_url ); ?>"<?php endif; ?>>
             <a href="<?php echo esc_url( get_edit_profile_url( $account->ID ) ); ?>" title="个人资料" aria-label="个人资料" data-no-pjax><?php echo prism_icon( 'profile', 18, false, 'line' ); ?></a>
             <a href="<?php echo esc_url( wp_logout_url( get_permalink() ) ); ?>" title="退出登录" aria-label="退出登录" data-no-pjax><?php echo prism_icon( 'logout', 18, false, 'line' ); ?></a>
         </div>

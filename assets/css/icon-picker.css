@@ -1,6 +1,6 @@
 /* Shared icon controls for navigation and footer links. */
 .prism-icon-field, #prism-icon-library {
-    --accent:var(--wp-admin-theme-color,#2271b1);
+    --accent:var(--prism-blue);
     --edge:#dedfe2;
     color:#151515;
     font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;

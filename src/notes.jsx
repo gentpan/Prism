@@ -1,7 +1,8 @@
 import {NoteComposer,Keyword,extractKeywords} from './note-composer'
-import {useEffect,useRef,useState} from 'react'
-import {Heart,MessageCircle} from 'lucide-react'
-import {CommentSubmit,sendForm} from './comment-submit'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {Check,Heart,MessageCircle,Send} from 'lucide-react'
+import {sendForm} from './comment-submit'
+import {RecentEdit,locateComment} from './discussion'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {GuestInput,savedCommenter,VisitorIdentity,websiteAddress} from './content'
 import {toast} from './toast'
@@ -11,21 +12,23 @@ function NoteForm({site,id,onPosted}){
     const [form,setForm]=useState(null)
     const [cookies]=useState(()=>JSON.parse(site.commentCookies))
     const [saved,setSaved]=useState(()=>savedCommenter(cookies))
-    const [result,setResult]=useState('')
-    const [attempt,reset]=useState(0)
+    const [phase,setPhase]=useState('')
     const [website,setWebsite]=useState(()=>websiteAddress(saved?.url || ''))
     useEffect(()=>{
-        if(!result)return
-        const timer=setTimeout(()=>{setResult('');reset(n=>n+1)},1800)
+        if(phase!=='success')return
+        const timer=setTimeout(()=>setPhase(''),1800)
         return ()=>clearTimeout(timer)
-    },[result])
-    async function submit(){
+    },[phase])
+    async function submit(event){
+        event.preventDefault()
         const input=form.elements.comment
-        if(!form.reportValidity())throw new Error('')
+        if(phase || input.readOnly)return
         if(!input.value.trim()){
             input.focus()
-            throw new Error('请先填写评论内容。')
+            toast.error('请先填写评论内容。')
+            return
         }
+        setPhase('pending')
         const body=new FormData(form)
         if(body.has('url'))body.set('url',websiteAddress(body.get('url')))
         input.readOnly=true
@@ -36,15 +39,19 @@ function NoteForm({site,id,onPosted}){
             if(!form.isConnected)return
             input.value=''
             setSaved(savedCommenter(cookies))
-            onPosted(receipt.discussion)
+            onPosted(receipt)
             const message=receipt.status==='approved'?'已发表':'已提交，等待审核'
-            setResult(message)
+            setPhase('success')
             toast.success('评论'+message)
+        }catch(e){
+            if(!form.isConnected)return
+            setPhase('')
+            toast.error(e instanceof TypeError?'网络异常，请刷新查看评论。':e.message)
         }finally{input.readOnly=false}
     }
     if(site.login)return <a href={site.login} data-no-pjax>登录后发表评论</a>
     const required=site.required==='1'
-    return <form ref={setForm} className="comment-form note-form" onSubmit={e=>e.preventDefault()}>
+    return <form ref={setForm} className="comment-form note-form" onSubmit={submit}>
         <input type="hidden" name="comment_post_ID" value={id}/>
         {site.member!=='1' && <>
             {cookies.field && <input type="hidden" name={cookies.field} value="yes"/>}
@@ -57,8 +64,10 @@ function NoteForm({site,id,onPosted}){
         </>}
         <textarea required name="comment" aria-label="评论内容" placeholder="写下你的想法……" maxLength={65525}/>
         <div className="comment-action">
-            <CommentSubmit key={attempt} successLabel={result || '已提交'} onConfirm={submit}
-                onConfirmError={e=>{if(e.message)toast.error(e instanceof TypeError?'网络异常，请刷新查看评论。':e.message)}}/>
+            <button type="submit" className="compose-primary" data-phase={phase} disabled={!!phase}
+                aria-busy={phase==='pending'} aria-label={phase==='success'?'已提交':phase?'提交中':'发表评论'}>
+                {phase==='success'?<Check aria-hidden="true" strokeWidth={3}/>:phase?<LoadingRing/>:<><Send aria-hidden="true"/>发表评论</>}
+            </button>
         </div>
     </form>
 }
@@ -113,11 +122,21 @@ function NoteActions({site,card,keywords}){
             toast.error(e instanceof TypeError?'网络异常，请重试。':e.message)
         }
     }
-    function posted(next){
+    const postedId=useRef(null)
+    useLayoutEffect(()=>{
+        if(!postedId.current)return
+        locateComment(document.getElementById('note-comment-'+postedId.current))
+        postedId.current=null
+    },[discussion])
+    function posted({row,status,edit}){
+        if(!row)return
         request.current++
         setPending(null)
         setRetryOffset(null)
-        setDiscussion(next)
+        const pending=status==='unapproved'
+        setDiscussion(prev=>({...prev,count:prev.count+(pending?0:1),rows:[{...row,pending,edit},...prev.rows]}))
+        setOpen(true)
+        postedId.current=row.id
     }
     async function load(offset){
         const seq=++request.current
@@ -126,7 +145,8 @@ function NoteActions({site,card,keywords}){
         try{
             const next=await interact({offset})
             if(seq!==request.current)return
-            const rows=offset?[...discussion.rows,...next.rows.filter(row=>!discussion.rows.some(old=>old.id===row.id))]:next.rows
+            const keep=offset?discussion.rows:discussion.rows.filter(row=>row.edit)
+            const rows=[...keep,...next.rows.filter(row=>!keep.some(old=>old.id===row.id))]
             setDiscussion({...next,rows})
         }catch{
             if(seq===request.current)setRetryOffset(offset)
@@ -159,13 +179,16 @@ function NoteActions({site,card,keywords}){
             {(open!==null) && <>
                 {canComment && <NoteForm site={site} id={note} onPosted={posted}/>}
                 <div aria-live="polite" aria-busy={loading}>
-                    {discussion.rows.map(row=><div className="note-reply" key={row.id}>
+                    {discussion.rows.map(row=><div className="note-reply" key={row.id} id={'note-comment-'+row.id}>
                         <strong>{row.name}</strong><time>{row.date}</time>
+                        {row.edit && <span className="comment-actions prism-ui"><RecentEdit id={row.id} edit={row.edit} onSaved={({text})=>
+                            setDiscussion(prev=>({...prev,rows:prev.rows.map(r=>r.id===row.id?{...r,text}:r)}))}/></span>}
+                        {row.pending && <p>你的评论正在等待审核。</p>}
                         <p>{row.text}</p>
                     </div>)}
                     {!opening && (retryOffset!==null || discussion.more) &&
                         <button type="button" className="note-more" disabled={loading} aria-busy={loading}
-                            onClick={()=>load(retryOffset ?? discussion.rows.length)}>
+                            onClick={()=>load(retryOffset ?? discussion.rows.filter(row=>!row.pending).length)}>
                             {loading && <LoadingRing/>}
                             {retryOffset!==null?'评论加载失败，点击重试':'查看更多评论'}
                         </button>}
@@ -175,14 +198,61 @@ function NoteActions({site,card,keywords}){
     </>
 }
 
+function mountCard(card,mount){
+    const element=card.querySelector('.note-interactions')
+    const site=card.closest('.note-stream').dataset
+    const keywords=extractKeywords(card.querySelector('.prose'),site.archive)
+    arrangeNotePhotos(card)
+    mount(element).render(<NoteActions site={site} card={element.dataset} keywords={keywords}/>)
+}
+
 export function initNotes(mount){
     const composer=document.querySelector('[data-composer]')
     if(composer)mount(composer).render(<NoteComposer config={JSON.parse(composer.dataset.composer)} send={sendForm}/>)
-    for(const element of document.querySelectorAll('.note-stream .note-interactions')){
-        const card=element.closest('.note-entry')
-        const site=element.closest('.note-stream').dataset
-        const keywords=extractKeywords(card.querySelector('.prose'),site.archive)
-        arrangeNotePhotos(card)
-        mount(element).render(<NoteActions site={site} card={element.dataset} keywords={keywords}/>)
-    }
+    for(const card of document.querySelectorAll('.note-stream > .note-entry'))mountCard(card,mount)
+    const stream=document.querySelector('.collection-page>.note-stream')
+    const pager=stream?.parentElement.querySelector('.note-pager')
+    if(!pager)return
+    const button=pager.querySelector('a')
+    const status=pager.querySelector('[role=status]')
+    const controller=new AbortController()
+    const {signal}=controller
+    button.addEventListener('click',async event=>{
+        if(event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)return
+        event.preventDefault()
+        if(button.hasAttribute('aria-busy'))return
+        button.setAttribute('aria-busy','true')
+        button.textContent='加载中'
+        const url=new URL(button.href)
+        url.searchParams.set('prism_note_fragment','1')
+        try{
+            const response=await fetch(url,{signal,mode:'same-origin',redirect:'error'})
+            if(!response.ok)throw Error()
+            const doc=new DOMParser().parseFromString(await response.text(),'text/html')
+            if(signal.aborted || !stream.isConnected)return
+            const batch=doc.querySelector('.note-stream')
+            if(!batch || batch.dataset.archive!==stream.dataset.archive)throw Error()
+            const cards=[...batch.querySelectorAll(':scope > .note-entry')].filter(card=>!document.getElementById(card.id))
+            const next=doc.querySelector('.note-pager a')
+            if(next && new URL(next.href).searchParams.get('note_page')===url.searchParams.get('note_page'))throw Error()
+            stream.append(...cards)
+            for(const card of cards)mountCard(card,mount)
+            stream.dispatchEvent(new CustomEvent('prism:notes-added',{bubbles:true,detail:cards}))
+            if(event.detail===0 && cards.length){
+                cards[0].tabIndex=-1
+                cards[0].focus({preventScroll:true})
+            }
+            status.textContent='已加载 '+cards.length+' 条说说'+(next?'':'，已全部加载')
+            if(next){
+                button.href=next.href
+                button.textContent='点击加载'
+            }else button.remove()
+        }catch{
+            if(!signal.aborted){
+                button.textContent='点击重试'
+                status.textContent='加载失败'
+            }
+        }finally{button.removeAttribute('aria-busy')}
+    },{signal})
+    return ()=>controller.abort()
 }

@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {writeFileSync,readFileSync,copyFileSync,mkdirSync} from 'node:fs'
 import postcss from 'postcss'
 
-await build({entryPoints:['src/prism.jsx'],bundle:true,jsx:'automatic',minify:true,
+await build({entryPoints:['src/prism.jsx'],bundle:true,jsx:'automatic',minify:true,supported:{'template-literal':false},
   define:{'process.env.NODE_ENV':'"production"'},outfile:'assets/js/prism.js',legalComments:'linked'})
 const weather=await build({entryPoints:['src/editor-weather.js'],bundle:true,write:false})
 // Keep utility classes away from Gutenberg, plugin output and the admin bar.

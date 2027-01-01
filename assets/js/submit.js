@@ -136,3 +136,127 @@
         }, 'core/editor')
     }
 })()
+
+// Observe WordPress uploads. Leave requests, conversion and attachment selection to core.
+document.addEventListener('DOMContentLoaded', () => {
+    const jobs = new Map()
+    let notice, label, percent, timer, completed = 0, failed = 0, finishedBytes = 0
+    function render() {
+        if (!notice) {
+            notice = document.createElement('div')
+            notice.className = 'prism-image-upload'
+            notice.setAttribute('role', 'status')
+            label = document.createElement('span')
+            percent = document.createElement('span')
+            percent.setAttribute('aria-hidden', 'true')
+            notice.append(label, percent)
+            document.body.append(notice)
+        }
+        clearTimeout(timer)
+        const count = completed + failed + jobs.size
+        if (!jobs.size) {
+            notice.dataset.phase = failed ? 'error' : 'success'
+            label.textContent = failed ? failed + ' 张图片上传失败' : count + ' 张图片已上传'
+            percent.textContent = ''
+            timer = setTimeout(() => {
+                notice.remove()
+                notice = null
+            }, failed ? 3200 : 1600)
+            completed = failed = finishedBytes = 0
+            return
+        }
+        let loaded = finishedBytes, total = finishedBytes
+        for (const job of jobs.values()) {
+            if (job.loaded == null || !job.size) {
+                total = 0
+                break
+            }
+            loaded += job.loaded
+            total += job.size
+        }
+        const processing = total > 0 && loaded >= total
+        notice.dataset.phase = 'pending'
+        const message = (processing ? '正在处理' : '正在上传') + '图片'
+        const caption = count > 1 ? message + ' ' + (completed + failed) + '/' + count : message
+        if (label.textContent !== caption) label.textContent = caption
+        percent.textContent = total && loaded && !processing ? Math.floor(100 * loaded / total) + '%' : ''
+    }
+    function start(key, file, loaded) {
+        if (!file || !(file.type?.startsWith('image/') || (!file.type && /\.(jpe?g|png|gif|webp|avif|heic|svg|bmp|ico|tiff?)$/i.test(file.name)))) return
+        jobs.set(key, {size:file.size, loaded})
+        render()
+    }
+    function progress(key, loaded) {
+        const job = jobs.get(key)
+        if (!job) return
+        job.loaded = loaded
+        render()
+    }
+    function finish(key, ok) {
+        const job = jobs.get(key)
+        if (!job) return
+        jobs.delete(key)
+        if (ok) {
+            completed++
+            finishedBytes += job.size || 0
+        } else failed++
+        render()
+    }
+
+    // Media grid, selection dialogs, featured images and the Customizer.
+    const queue = window.wp?.Uploader?.queue
+    queue?.on('add', item => {
+        if (item.get('uploading')) start(item, item.get('file'), 0)
+    })
+    queue?.on('change:loaded', (item, loaded) => {
+        if (loaded != null) progress(item, loaded)
+    })
+    queue?.on('change:uploading remove', item => finish(item, !!item.id && !item.get('uploading')))
+    queue?.on('reset', (_, options) => {
+        for (const item of options.previousModels) finish(item, !!item.id && !item.get('uploading'))
+    })
+
+    // The Add Media screen uses its own Plupload instance initialized on jQuery ready.
+    if (window.wpUploaderInit && window.jQuery) jQuery(() => {
+        const uploader = window.uploader
+        if (!uploader?.bind) return
+        uploader.bind('FilesAdded', (_, files) => {
+            for (const file of files) if (uploader.getFile(file.id)) start(file, file, 0)
+        })
+        uploader.bind('UploadProgress', (_, file) => progress(file, file.loaded))
+        uploader.bind('FileUploaded', (_, file, response) => {
+            finish(file, /^([1-9]\d*|<pre>[1-9]\d*<\/pre>)$/.test(response.response.trim()))
+        })
+        uploader.bind('Error', (_, error) => finish(error.file, false))
+        uploader.bind('FilesRemoved', (_, files) => files.forEach(file => finish(file, false)))
+    })
+
+    // The block editor uses Fetch, which reports completion but no byte counts.
+    window.wp?.apiFetch?.use((options, next) => {
+        const route = options.path || options.url || ''
+        if (options.method !== 'POST' || !/\/wp\/v2\/media\/?(?:\?|$)/.test(route)) return next(options)
+        const file = options.body?.get?.('file')
+        if (!file) return next(options)
+        start(options, file)
+        return next(options).then(result => {
+            finish(options, !!result?.id || result?.ok === true)
+            return result
+        }, error => {
+            finish(options, false)
+            throw error
+        })
+    })
+
+    // The basic HTML uploader navigates away with the form.
+    document.querySelector('#file-form.media-upload-form')?.addEventListener('submit', event => {
+        const file = event.target.elements['async-upload']?.files?.[0]
+        if (file && !event.defaultPrevented) start(file, file)
+    })
+    window.addEventListener('pagehide', () => {
+        clearTimeout(timer)
+        jobs.clear()
+        completed = failed = finishedBytes = 0
+        notice?.remove()
+        notice = null
+    })
+})

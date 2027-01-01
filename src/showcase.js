@@ -1,5 +1,9 @@
 // Enhance the existing blocks in place. Original links, media and text still work without JS.
 export function enhanceShowcase(){
+    for(const img of document.querySelectorAll('.foot-friend-avatar img')){
+        if(img.complete && !img.naturalWidth)img.remove()
+        else img.addEventListener('error',()=>img.remove(),{once:true})
+    }
     const body=document.querySelector('[data-showcase]')
     if(!body)return
     const friends=body.dataset.showcase==='friends'
@@ -7,15 +11,23 @@ export function enhanceShowcase(){
         for(const item of body.querySelectorAll(':scope > ul > li')){
             const link=item.querySelector('a[href]')
             if(!link)continue
-            const image=item.querySelector('img:not(.emoji)')
+            let image=item.querySelector('img:not(.emoji)')
             const badge=document.createElement('span')
             badge.className='friend-avatar'
             badge.setAttribute('aria-hidden','true')
             const initial=Array.from(link.textContent.trim())[0] || '↗'
             badge.textContent=initial
+            if(!image && link.dataset.favicon){
+                image=new Image(32,32)
+                image.alt=''
+                image.loading='lazy'
+                image.referrerPolicy='no-referrer'
+                image.src=link.dataset.favicon
+            }
             if(image){
                 image.addEventListener('error',()=>image.remove(),{once:true})
-                if(!image.complete || image.naturalWidth)badge.append(image)
+                if(image.complete && !image.naturalWidth)image.remove()
+                else badge.append(image)
             }
             item.prepend(badge)
             link.classList.add('friend-name')

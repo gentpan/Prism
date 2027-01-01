@@ -6,6 +6,6 @@
 .prism-page-banner-preview{aspect-ratio:900 / 138;border:1px solid #dcdcde;background:white;overflow:hidden}
 .prism-page-banner-preview img{display:block;width:100%;height:100%;object-fit:cover}
 .prism-weather-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.prism-note-weather input:is([type=number],[type=search]){width:100%;min-width:0;min-height:36px;margin:0}
+.prism-note-weather input:is([type=number],[type=search],[type=text]){width:100%;min-width:0;min-height:36px;margin:0}
 .prism-weather-results{display:grid;gap:10px;justify-items:start}
 .prism-weather-results button{text-align:left}

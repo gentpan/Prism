@@ -2,24 +2,44 @@
 defined( 'ABSPATH' ) || exit;
 
 // Images.
-// Feed covers link to posts. Post headers are decorative containers, outside the body lightbox.
+function prism_feed_thumbnail( $post ) {
+    return get_the_post_thumbnail( $post, 'medium_large', [
+        'loading' => 'lazy', 'decoding' => 'async', 'fetchpriority' => 'auto', 'data-no-zoom' => 'true',
+    ] );
+}
+
+// Let the browser discover the first cover immediately. Keep the native responsive
+// markup available without JavaScript, but defer later requests until near the viewport.
+function prism_lazy_cover( $image ) {
+    static $first = true;
+    if ( ! $image || ! is_home() ) return $image;
+    if ( $first ) {
+        $first = false;
+        return $image;
+    }
+    $tag = new WP_HTML_Tag_Processor( $image );
+    if ( ! $tag->next_tag( 'img' ) || ! $tag->get_attribute( 'src' ) ) return $image;
+    foreach ( [ 'src', 'srcset' ] as $attribute ) {
+        $value = $tag->get_attribute( $attribute );
+        if ( ! $value ) continue;
+        $tag->set_attribute( 'data-cover-' . $attribute, $value );
+        $tag->remove_attribute( $attribute );
+    }
+    return $tag->get_updated_html() . '<noscript>' . $image . '</noscript>';
+}
+
+// Feed covers link to posts. Standard page images open in the lightbox.
 function prism_post_photo( $in_list = false ) {
     if ( post_password_required() || ! has_post_thumbnail() ) return;
-    $attributes = $in_list
-        ? [ 'loading' => 'lazy', 'fetchpriority' => 'auto', 'decoding' => 'async' ]
-        : [ 'loading' => 'eager', 'decoding' => 'async' ];
-    $image = get_the_post_thumbnail( get_the_ID(), $in_list ? 'medium_large' : 'large', $attributes );
+    $image = $in_list ? prism_feed_thumbnail( get_the_ID() )
+        : get_the_post_thumbnail( get_the_ID(), 'large', [ 'loading' => 'eager', 'decoding' => 'async' ] );
     if ( ! $image ) return;
-    if ( ! $in_list && is_singular( 'post' ) ) {
-        echo '<div class="prism-photo post-photo" data-no-zoom>' . $image . '</div>';
-        return;
-    }
     $url = $in_list ? get_permalink() : get_the_post_thumbnail_url( get_the_ID(), 'full' );
     if ( ! $url ) return;
     ?>
     <a class="prism-photo <?php echo $in_list ? 'entry-photo' : 'post-photo'; ?>" <?php echo $in_list ? 'data-no-zoom' : 'data-no-pjax'; ?>
        href="<?php echo esc_url( $url ); ?>" aria-label="<?php echo esc_attr( ( $in_list ? '阅读文章 · ' : '放大图片 · ' ) . prism_title() ); ?>">
-        <?php echo $image; ?>
+        <?php echo $in_list ? prism_lazy_cover( $image ) : $image; ?>
     </a>
     <?php
 }

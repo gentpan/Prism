@@ -26,7 +26,7 @@ get_header();
     <?php if ( trim( $body ) ) : ?><div class="prose archive-copy"><?php echo $body; ?></div><?php endif; ?>
     <dl class="stats-overview">
         <?php foreach ( $overview as $label => $value ) : ?>
-            <div><dt><?php echo esc_html( $label ); ?></dt><dd<?php if ( $value >= 1000000 ) echo " data-wide"; ?>><?php echo esc_html( number_format_i18n( $value ) ); ?></dd></div>
+            <div><dt><?php echo esc_html( $label ); ?></dt><dd<?php if ( '总浏览量' === $label ) echo " data-total-views"; if ( $value >= 1000000 ) echo " data-wide"; ?>><?php echo esc_html( number_format_i18n( $value ) ); ?></dd></div>
         <?php endforeach; ?>
     </dl>
     <?php if ( $traffic ) : ?>

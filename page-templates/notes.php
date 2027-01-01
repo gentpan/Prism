@@ -1,36 +1,73 @@
 <?php
 /* Template Name: 说说 */
-prism_page_styles();
-get_header();
+defined( 'ABSPATH' ) || exit;
+global $wpdb;
+$fragment = '1' === ( $_GET['prism_note_fragment'] ?? '' );
+if ( ! $fragment ) {
+    prism_page_styles();
+    get_header();
+}
 the_post();
-[ $caption, $body ] = prism_page_intro_content();
-$prism_page = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
-$prism_note_id = absint( $_GET['show_note'] ?? 0 );
-$prism_keyword = ! $prism_note_id && is_string( $_GET['note_tag'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['note_tag'] ) ) : '';
-$prism_notes = prism_notes_query( 12, $prism_page, $prism_note_id, $prism_keyword );
-?>
+$url = get_permalink();
+$number = isset( $_GET['note_page'] ) ? absint( $_GET['note_page'] ) : max( get_query_var( 'paged' ), get_query_var( 'page' ) );
+$number = max( 1, (int) $number );
+$single_note = absint( $_GET['show_note'] ?? 0 );
+$keyword = ! $single_note && is_string( $_GET['note_tag'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['note_tag'] ) ) : '';
+$key = ! $single_note && ! $keyword && is_string( $_GET['note_day'] ?? null ) ? $_GET['note_day'] : '';
+$filter_day = preg_match( '/^\d{4}-\d{2}-\d{2}$/D', $key ) ? DateTimeImmutable::createFromFormat( '!Y-m-d', $key, wp_timezone() ) : null;
+if ( $filter_day && $filter_day->format( 'Y-m-d' ) !== $key ) $filter_day = null;
+$locked = post_password_required();
+$notes = $locked ? null : prism_notes_query( 10, $single_note ? 1 : $number, $single_note, $keyword, $filter_day );
+if ( ! $fragment ) :
+    $calendar = ! $locked && ! $single_note && ! $keyword && ! $filter_day;
+    [ $caption, $body ] = prism_page_intro_content(); ?>
 <main id="main" class="frame collection-page">
+    <?php if ( $calendar ) : ?><div class="note-overview"><?php endif; ?>
     <?php get_template_part( 'template-parts/page-intro', null, [
         'icon' => 'chat', 'composer' => true, 'caption' => $caption,
-        'stats' => $prism_note_id || post_password_required() ? [] : [ '动态' => $prism_notes->found_posts ],
-        'back' => $prism_note_id ? get_permalink() : '',
+        'stats' => $single_note || $locked ? [] : [ '动态' => $notes->found_posts ],
+        'back' => $single_note ? $url : '',
     ] ); ?>
+    <?php if ( $calendar ) :
+        $today = current_datetime()->setTime( 0, 0 );
+        $first = $today->modify( '-364 days' );
+        $types = prism_note_types();
+        $placeholders = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+        $daily = $wpdb->get_results( $wpdb->prepare(
+            "SELECT DATE(post_date) AS stamp, COUNT(*) AS amount FROM $wpdb->posts
+             WHERE post_type IN ($placeholders) AND post_status = 'publish' AND post_password = ''
+               AND post_date >= %s AND post_date < %s GROUP BY DATE(post_date)",
+            array_merge( $types, [ $first->format( 'Y-m-d' ), $today->modify( '+1 day' )->format( 'Y-m-d' ) ] )
+        ) );
+        $days = array_map( 'intval', array_column( $daily, 'amount', 'stamp' ) ); ?>
+        <section class="archive-activity note-calendar" aria-label="说说日历">
+            <div class="archive-heading">
+                <h2><?php echo prism_icon( 'calendar', 21, false, 'line' ); ?>说说日历</h2>
+                <span>近一年 · <?php echo count( $days ); ?> 天 · <?php echo array_sum( $days ); ?> 条</span>
+            </div>
+            <?php prism_activity_map( $first, 365, $days, $url ); ?>
+        </section>
+    </div>
+    <?php endif; ?>
     <?php echo $body; ?>
-    <?php if ( ! post_password_required() ) : ?>
-    <?php if ( '' !== $prism_keyword ) : ?>
-        <div class="note-filter"><strong>#<?php echo esc_html( $prism_keyword ); ?></strong>
-            <a href="<?php the_permalink(); ?>">全部说说</a>
+    <?php if ( ! $locked && ( $keyword || $filter_day ) ) : ?>
+        <div class="note-filter"><strong><?php echo esc_html( $filter_day ? $filter_day->format( 'Y年n月j日' ) : '#' . $keyword ); ?></strong>
+            <a href="<?php echo esc_url( $url ); ?>">全部说说 ↗</a>
         </div>
     <?php endif; ?>
-    <?php
-    get_template_part( 'template-parts/note-stream', null, [ 'query' => $prism_notes, 'url' => get_permalink() ] );
-    if ( $prism_notes->max_num_pages > 1 ) {
-        echo '<nav class="nav-links" aria-label="说说翻页">' . paginate_links( [
-            'total' => $prism_notes->max_num_pages, 'current' => $prism_page,
-            'prev_text' => '较新说说', 'next_text' => '更早说说',
-        ] ) . '</nav>';
-    }
-    endif;
-    ?>
+<?php endif; ?>
+<?php if ( ! $locked ) :
+    get_template_part( 'template-parts/note-stream', null, [ 'query' => $notes, 'url' => $url ] );
+    if ( ! $single_note && $number < $notes->max_num_pages ) :
+        $next = [ 'note_page' => $number + 1 ];
+        if ( $filter_day ) $next['note_day'] = $key;
+        if ( $keyword ) $next['note_tag'] = rawurlencode( $keyword );
+        ?>
+        <div class="note-pager"><a href="<?php echo esc_url( add_query_arg( $next, $url ) ); ?>" data-no-pjax>点击加载</a>
+            <span role="status" class="screen-reader-text"></span>
+        </div>
+    <?php endif; ?>
+<?php endif; ?>
+<?php if ( ! $fragment ) : ?>
 </main>
-<?php get_footer(); ?>
+<?php get_footer(); endif; ?>

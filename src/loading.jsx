@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client'
 import {GlassLayer} from './glass/glass-layer'
+import {prismBlue} from './glass/controls/glass/tokens'
 import {sweepPage} from './glass/glass-sweep'
 
 const delay=200
@@ -93,7 +94,7 @@ export function randomTransition(at,signal){
         try{
             const started=sweepPage({
                 at,from:'center',work:Promise.resolve(),change:done,
-                colors:['#001b53','#0057d7','#1875ff','#ffffff'],
+                colors:['#101011',prismBlue,prismBlue,'#ffffff'],
                 tune:{gather:40,snap:55,release:240,run:540,hold:.15,strike:.4,
                     wave:{anticipation:.05,travel:.95,linger:.16,rimFade:.35,hairlineLinger:.2,
                         hairlineFade:.16,particleLife:.52,particleCount:14,strength:.42}}

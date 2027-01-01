@@ -1,7 +1,7 @@
 /* Source: https://2025.gaicas.com/assets/c93d6b3d.css */
 .pf-messages{position:fixed;bottom:0;right:0;z-index:1100}
 
-.pf-messages .message{background:#aaa;padding:1em;width:230px;margin:16px 10px;transform-origin:right bottom;--background-color: var(--primary-opacity-3);--color: var(--primary-gray);color:var(--color);background-color:#fff6;background-image:linear-gradient(#fff,rgba(255,255,255,.65) 12px,rgba(255,255,255,.53) 12px,rgba(255,255,255,.8)),linear-gradient(-90deg,transparent,var(--background-color));border-radius:.5em;box-shadow:0 0 0 1px var(--white-opacity-8) inset,0 0 1px var(--gray-opacity-1),0 8px 10px var(--gray-opacity-15);-webkit-backdrop-filter:blur(3px) brightness(60%) saturate(600%);backdrop-filter:blur(3px) brightness(60%) saturate(600%);position:relative}
+.pf-messages .message{background:#aaa;padding:1em;width:280px;margin:16px 10px;transform-origin:right bottom;--background-color: var(--primary-opacity-3);--color: var(--primary-gray);color:var(--color);background-color:#fff6;background-image:linear-gradient(#fff,rgba(255,255,255,.65) 12px,rgba(255,255,255,.53) 12px,rgba(255,255,255,.8)),linear-gradient(-90deg,transparent,var(--background-color));border-radius:.5em;box-shadow:0 0 0 1px var(--white-opacity-8) inset,0 0 1px var(--gray-opacity-1),0 8px 10px var(--gray-opacity-15);-webkit-backdrop-filter:blur(3px) brightness(60%) saturate(600%);backdrop-filter:blur(3px) brightness(60%) saturate(600%);position:relative}
 
 .pf-messages .message .content{white-space:pre-wrap;line-height:1.5em;text-shadow:0 1px var(--white-opacity-7)}
 

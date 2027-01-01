@@ -17,7 +17,13 @@ $votes = prism_note_likes( $id, prism_note_voter( $id ) );
         </a>
         <?php get_template_part( 'template-parts/note-weather' ); ?>
     </header>
-    <div class="prose" data-keywords="<?php echo esc_attr( wp_json_encode( get_post_meta( $id, '_prism_note_keyword' ) ) ); ?>"><?php the_content(); ?></div>
+    <div class="prose" data-keywords="<?php echo esc_attr( wp_json_encode( get_post_meta( $id, '_prism_note_keyword' ) ) ); ?>"><?php the_content();
+        if ( 'talk' === get_post_type() ) {
+            foreach ( wp_parse_id_list( (array) get_post_meta( $id, '_feng_talk_images', true ) ) as $image ) {
+                if ( wp_attachment_is_image( $image ) ) echo wp_get_attachment_image( $image, 'large', false, [ 'loading' => 'lazy' ] );
+            }
+        }
+    ?></div>
     <?php if ( has_post_thumbnail() ) : ?>
         <a class="prism-photo note-photo" href="<?php echo esc_url( get_the_post_thumbnail_url( $id, 'full' ) ); ?>" data-no-pjax aria-label="放大图片">
             <?php the_post_thumbnail( 'large', [ 'loading' => 'lazy', 'decoding' => 'async' ] ); ?>

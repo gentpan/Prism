@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 $banner = '';
 if ( is_page() && ! post_password_required() ) {
     $banner = get_post_meta( get_the_ID(), '_prism_page_banner', true );
-    if ( ! $banner ) $banner = prism_banner_defaults()[ get_page_template_slug() ] ?? '';
+    if ( ! $banner ) $banner = prism_banner_defaults()[ prism_page_template() ] ?? '';
 }
 $src = prism_page_banner_src( $banner );
 $photo = $src && ! isset( prism_banner_presets()[ $banner ] );
