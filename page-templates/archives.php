@@ -29,8 +29,7 @@ $year_length = 365 + (int) $year_start->format( 'L' );
 $offset = (int) $year_start->format( 'N' ) - 1;
 $weeks = (int) ceil( ( $offset + $year_length ) / 7 );
 $year_days = count( array_filter( array_keys( $days ), static fn( $date ) => str_starts_with( $date, "$selected-" ) ) );
-$sheet = 'assets/css/archives.css';
-wp_enqueue_style( 'prism-archives', get_theme_file_uri( $sheet ), [ 'prism' ], filemtime( get_theme_file_path( $sheet ) ) );
+prism_page_styles( 'archives' );
 get_header();
 ?>
 <main id="main" class="frame prism-archive">

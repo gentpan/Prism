@@ -1,4 +1,4 @@
-import {NoteComposer,decorateKeywords} from './note-composer'
+import {NoteComposer,Keyword,extractKeywords} from './note-composer'
 import {useEffect,useRef,useState} from 'react'
 import {Heart,MessageCircle,UserRound,Mail,Globe} from 'lucide-react'
 import {GlassInput} from './glass/glass-input'
@@ -97,7 +97,7 @@ function LikeBurst(){
     </span>
 }
 
-function NoteActions({site,card}){
+function NoteActions({site,card,keywords}){
     const {note,nonce}=card
     const [vote,setVote]=useState({liked:card.liked==='1',likes:Number(card.likes)})
     const [saving,setSaving]=useState('idle')
@@ -152,6 +152,9 @@ function NoteActions({site,card}){
     }
     return <>
         <div className="note-buttons">
+            {keywords.length>0 && <div className="note-keywords" role="group" aria-label="关键词">
+                {keywords.map(word=><Keyword key={word.text} {...word}/>)}
+            </div>}
             <button type="button" className="note-like" aria-pressed={vote.liked} data-save={saving}
                 aria-disabled={saving==='saving'} aria-busy={saving==='saving'} onClick={toggleLike}
                 title={likeLabel} aria-label={saving==='saving'?'提交中':likeLabel+'，'+vote.likes+' 个赞'}>
@@ -195,8 +198,9 @@ export function initNotes(mount){
     if(composer)mount(composer).render(<NoteComposer config={JSON.parse(composer.dataset.composer)} send={send}/>)
     for(const element of document.querySelectorAll('.note-stream .note-interactions')){
         const card=element.closest('.note-entry')
+        const site=element.closest('.note-stream').dataset
+        const keywords=extractKeywords(card.querySelector('.prose'),site.archive)
         arrangeNotePhotos(card)
-        decorateKeywords(card.querySelector('.prose'),mount)
-        mount(element).render(<NoteActions site={element.closest('.note-stream').dataset} card={element.dataset}/>)
+        mount(element).render(<NoteActions site={site} card={element.dataset} keywords={keywords}/>)
     }
 }

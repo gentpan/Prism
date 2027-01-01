@@ -19,7 +19,7 @@ $photo = $src && ! isset( prism_banner_presets()[ $banner ] );
     </div>
     <?php if ( $src ) : ?>
         <img class="page-banner" aria-hidden="true" alt="" data-no-zoom width="1800" height="276"
-             src="<?php echo esc_url( $src ); ?>" fetchpriority="high" referrerpolicy="no-referrer">
+             src="<?php echo $photo ? esc_url( $src ) : esc_attr( $src ); ?>" fetchpriority="high" referrerpolicy="no-referrer">
     <?php endif; ?>
     <?php if ( ! empty( $args['stats'] ) ) : ?>
         <dl>

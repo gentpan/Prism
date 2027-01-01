@@ -1,6 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+// Updates.
 const PRISM_REPOSITORY = 'gentpan/Prism';
 const PRISM_PROJECT = 'https://github.com/' . PRISM_REPOSITORY;
 const PRISM_RELEASE_API = 'https://api.github.com/repos/' . PRISM_REPOSITORY . '/releases/';
@@ -129,65 +130,65 @@ add_filter( 'upgrader_source_selection', static function ( $source, $remote, $up
     return $source;
 }, 10, 4 );
 
-if ( ! is_admin() ) return;
-
-function prism_update_settings_load() {
-    if ( ! current_user_can( 'update_themes' ) ) wp_die( '没有更新主题的权限。' );
-    if ( ! isset( $_POST['prism_update_action'] ) ) {
-        prism_check_release();
-        return;
+if ( is_admin() ) {
+    function prism_update_settings_load() {
+        if ( ! current_user_can( 'update_themes' ) ) wp_die( '没有更新主题的权限。' );
+        if ( ! isset( $_POST['prism_update_action'] ) ) {
+            prism_check_release();
+            return;
+        }
+        check_admin_referer( 'prism_updates', 'prism_update_nonce' );
+        $action = $_POST['prism_update_action'];
+        $result = 'saved';
+        if ( 'check' === $action ) {
+            if ( ! empty( prism_check_release( true )['error'] ) ) $result = 'failed';
+        } elseif ( in_array( $action, [ 'enable', 'disable' ], true ) && wp_is_auto_update_enabled_for_type( 'theme' ) ) {
+            $themes = array_diff( (array) get_site_option( 'auto_update_themes', [] ), [ 'prism' ] );
+            if ( 'enable' === $action ) $themes[] = 'prism';
+            update_site_option( 'auto_update_themes', array_values( $themes ) );
+        } else {
+            wp_die( '无法更改自动更新设置。' );
+        }
+        wp_safe_redirect( prism_settings_url( 'updates', [ 'result' => $result ] ) );
+        exit;
     }
-    check_admin_referer( 'prism_updates', 'prism_update_nonce' );
-    $action = $_POST['prism_update_action'];
-    $result = 'saved';
-    if ( 'check' === $action ) {
-        if ( ! empty( prism_check_release( true )['error'] ) ) $result = 'failed';
-    } elseif ( in_array( $action, [ 'enable', 'disable' ], true ) && wp_is_auto_update_enabled_for_type( 'theme' ) ) {
-        $themes = array_diff( (array) get_site_option( 'auto_update_themes', [] ), [ 'prism' ] );
-        if ( 'enable' === $action ) $themes[] = 'prism';
-        update_site_option( 'auto_update_themes', array_values( $themes ) );
-    } else {
-        wp_die( '无法更改自动更新设置。' );
-    }
-    wp_safe_redirect( prism_settings_url( 'updates', [ 'result' => $result ] ) );
-    exit;
-}
 
-function prism_update_page() {
-    $installed = wp_get_theme( 'prism' )->get( 'Version' );
-    $state = prism_check_release();
-    $latest = $state['release']['version'] ?? '';
-    $available = $latest && version_compare( $latest, $installed, '>' );
-    $auto = in_array( 'prism', (array) get_site_option( 'auto_update_themes', [] ), true );
-    $enabled = wp_is_auto_update_enabled_for_type( 'theme' );
-    ?>
-    <form method="post" class="prism-options-form">
-        <?php wp_nonce_field( 'prism_updates', 'prism_update_nonce' ); ?>
-        <section class="prism-panel">
-            <div class="prism-panel-head"><h2>Prism 版本</h2><a href="<?php echo esc_url( PRISM_PROJECT . '/releases' ); ?>" target="_blank" rel="noopener">GitHub 发布记录 ↗</a></div>
-            <dl class="prism-version">
-                <div><dt>当前版本</dt><dd><?php echo esc_html( $installed ); ?></dd></div>
-                <div><dt>最新正式版</dt><dd><?php echo esc_html( $latest ?: '—' ); ?></dd></div>
-                <div><dt>上次检查</dt><dd><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $state['checked'] ) ); ?></dd></div>
-            </dl>
-            <p role="status"><?php echo esc_html( $state['error'] ?? ( $available ? '发现新版本，可通过 WordPress 更新主题。' : '当前无需更新。' ) ); ?></p>
-            <div class="prism-save-bar">
-                <button type="submit" class="button" id="prism-check" name="prism_update_action" value="check">检查更新</button>
-                <?php if ( $available ) : ?>
-                    <a class="button button-primary" href="<?php echo esc_url( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-theme&theme=prism' ), 'upgrade-theme_prism' ) ); ?>">立即更新</a>
-                <?php endif; ?>
-            </div>
-        </section>
-        <section class="prism-panel">
-            <div class="prism-panel-head">
-                <h2>自动更新</h2>
-                <?php if ( $enabled ) : ?>
-                    <button type="submit" id="prism-auto-update" class="button" name="prism_update_action" value="<?php echo $auto ? 'disable' : 'enable'; ?>"><?php echo $auto ? '关闭自动更新' : '开启自动更新'; ?></button>
-                <?php endif; ?>
-            </div>
-            <p><?php echo ! $enabled ? '当前站点已停用 WordPress 自动更新。' : ( $auto ? '已开启，WordPress 将在后台自动安装 Prism 正式版。' : '已关闭，发现正式版时可以手动安装。' ); ?></p>
-            <p>更新会替换主题目录中的文件。请先备份站点，自定义代码建议放在子主题或插件中。</p>
-        </section>
-    </form>
-    <?php
+    function prism_update_page() {
+        $installed = wp_get_theme( 'prism' )->get( 'Version' );
+        $state = prism_check_release();
+        $latest = $state['release']['version'] ?? '';
+        $available = $latest && version_compare( $latest, $installed, '>' );
+        $auto = in_array( 'prism', (array) get_site_option( 'auto_update_themes', [] ), true );
+        $enabled = wp_is_auto_update_enabled_for_type( 'theme' );
+        ?>
+        <form method="post" class="prism-options-form">
+            <?php wp_nonce_field( 'prism_updates', 'prism_update_nonce' ); ?>
+            <section class="prism-panel">
+                <div class="prism-panel-head"><h2>Prism 版本</h2><a href="<?php echo esc_url( PRISM_PROJECT . '/releases' ); ?>" target="_blank" rel="noopener">GitHub 发布记录 ↗</a></div>
+                <dl class="prism-version">
+                    <div><dt>当前版本</dt><dd><?php echo esc_html( $installed ); ?></dd></div>
+                    <div><dt>最新正式版</dt><dd><?php echo esc_html( $latest ?: '—' ); ?></dd></div>
+                    <div><dt>上次检查</dt><dd><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $state['checked'] ) ); ?></dd></div>
+                </dl>
+                <p role="status"><?php echo esc_html( $state['error'] ?? ( $available ? '发现新版本，可通过 WordPress 更新主题。' : '当前无需更新。' ) ); ?></p>
+                <div class="prism-save-bar">
+                    <button type="submit" class="button" id="prism-check" name="prism_update_action" value="check">检查更新</button>
+                    <?php if ( $available ) : ?>
+                        <a class="button button-primary" href="<?php echo esc_url( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-theme&theme=prism' ), 'upgrade-theme_prism' ) ); ?>">立即更新</a>
+                    <?php endif; ?>
+                </div>
+            </section>
+            <section class="prism-panel">
+                <div class="prism-panel-head">
+                    <h2>自动更新</h2>
+                    <?php if ( $enabled ) : ?>
+                        <button type="submit" id="prism-auto-update" class="button" name="prism_update_action" value="<?php echo $auto ? 'disable' : 'enable'; ?>"><?php echo $auto ? '关闭自动更新' : '开启自动更新'; ?></button>
+                    <?php endif; ?>
+                </div>
+                <p><?php echo ! $enabled ? '当前站点已停用 WordPress 自动更新。' : ( $auto ? '已开启，WordPress 将在后台自动安装 Prism 正式版。' : '已关闭，发现正式版时可以手动安装。' ); ?></p>
+                <p>更新会替换主题目录中的文件。请先备份站点，自定义代码建议放在子主题或插件中。</p>
+            </section>
+        </form>
+        <?php
+    }
 }

@@ -2,45 +2,43 @@ import {createPortal} from 'react-dom'
 import {useEffect,useRef,useState} from 'react'
 import {Check,Link2,Hash,ImagePlus,LocateFixed,MapPin,SquarePen,X} from 'lucide-react'
 import {GlassButton} from './glass/glass-button'
-import {GlassLayer} from './glass/glass-layer'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {locateWeather} from './weather'
 
 // Work on text nodes only. Keep fragment URLs, code, media and existing links intact.
 const keyword=/(?<![\w/#＃])(?:#|＃)[\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*/gu
-function Keyword({text}){
-    return <span className="note-keyword" data-glass-host="">
-        <GlassLayer surface="liquid" material="tinted" tint={.94} swell={false} pull={false}/>
-        {text}
-    </span>
+export function Keyword({text,href}){
+    const label=<><span className="note-hash">#</span>{text}</>
+    return href?<a className="note-keyword" href={href}>{label}</a>:<span className="note-keyword">{label}</span>
 }
 
-export function decorateKeywords(prose,mount){
+export function extractKeywords(prose,archive){
     const saved=new Set(JSON.parse(prose.dataset.keywords || '[]'))
-    const archive=prose.closest('.note-stream').dataset.archive
+    const words=new Set()
+    const paragraphs=new Set()
     const walk=document.createTreeWalker(prose,NodeFilter.SHOW_TEXT)
-    const nodes=[]
     while(walk.nextNode()){
         const node=walk.currentNode
-        if(/[#＃]/.test(node.data) && !node.parentElement.closest('a,code,pre,script,style,textarea,button,svg,.note-keyword'))nodes.push(node)
+        if(!/[#＃]/.test(node.data) || node.parentElement.closest('a,code,pre,script,style,textarea,button,svg'))continue
+        const remaining=node.data.replace(keyword,match=>{
+            words.add(match.slice(1))
+            return ''
+        })
+        if(remaining===node.data)continue
+        node.data=remaining
+        const paragraph=node.parentElement.closest('p')
+        if(paragraph)paragraphs.add(paragraph)
     }
-    for(const node of nodes){
-        let i=0
-        for(const match of node.data.matchAll(keyword)){
-            const word=match[0].slice(1)
-            const badge=document.createElement(saved.has(word)?'a':'span')
-            if(saved.has(word)){
-                const url=new URL(archive,location.href)
-                url.searchParams.set('note_tag',word)
-                badge.href=url.href
-            }
-            badge.className='prism-ui note-keyword-slot'
-            node.before(node.data.slice(i,match.index),badge)
-            mount(badge).render(<Keyword text={match[0]}/>)
-            i=match.index+match[0].length
-        }
-        if(i)node.data=node.data.slice(i)
+    // Remove standalone tag lines before grouping photos. Preserve media and embeds.
+    for(const p of paragraphs){
+        if(!p.textContent.trim() && !p.querySelector(':not(br,strong,em,b,i,span)'))p.remove()
     }
+    return Array.from(words,text=>{
+        if(!saved.has(text))return {text}
+        const url=new URL(archive,location.href)
+        url.searchParams.set('note_tag',text)
+        return {text,href:url.href}
+    })
 }
 
 function Photo({file,remove}){
@@ -70,7 +68,7 @@ export function NoteComposer({config,send}){
     const [locating,setLocating]=useState(false)
     const [error,setError]=useState('')
     const [phase,setPhase]=useState('')
-    const keywords=[...new Set(text.match(keyword))]
+    const keywords=[...new Set((text.match(keyword) || []).map(tag=>tag.slice(1)))]
     function addLinks(){
         const rows=links.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
         if(!rows.length)return

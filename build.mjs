@@ -31,3 +31,17 @@ for(const font of ['fa-brands-400','fa-regular-400','fa-solid-900']){
   copyFileSync(fa+'webfonts/'+font+'.woff2','assets/fonts/'+font+'.woff2')
 }
 copyFileSync(fa+'LICENSE.txt','assets/licenses/font-awesome.txt')
+
+// Each editor supplies its own configuration via WordPress before this bundle.
+const admin = ['submit','icon-picker','social','banner','logo','bulk-webp','page-banner','note-weather']
+const guard = {
+  social: "document.getElementById('prism-social-list')",
+  'page-banner': "typeof prismPageBanner !== 'undefined'",
+  'note-weather': "typeof prismWeather !== 'undefined'"
+}
+const code = admin.map(name => {
+  const js = readFileSync('assets/js/' + name + '.js','utf8')
+  return guard[name] ? 'if (' + guard[name] + ') {\n' + js + '\n}' : js
+}).join('\n;\n')
+await build({stdin:{contents:code},format:'iife',minify:true,outfile:'assets/admin.min.js'})
+execFileSync(process.execPath,['scripts/styles.mjs'])

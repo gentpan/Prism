@@ -8,7 +8,6 @@
 
     // Never insert pasted markup into the admin DOM. SVG previews are isolated images.
     function iconSource(value) {
-        if (Object.hasOwn(prismMenuIcons.icons, value)) return prismMenuIcons.icons[value][1].line
         if (!/^<svg\s[^>]*>[\s\S]*<\/svg>$/i.test(value) || new Blob([value]).size > 24000 ||
             /[&\\]|url\s*\(|\son\w+\s*=|<(?:script|foreignObject|image|use|animate|style)\b/i.test(value)) return ''
         const svg = new DOMParser().parseFromString(value, 'image/svg+xml').documentElement
@@ -19,12 +18,14 @@
     }
     function draw() {
         const value = code.value.trim()
-        const url = value && iconSource(value)
+        const preset = Object.hasOwn(prismMenuIcons.icons, value)
+        const url = !preset && value && iconSource(value)
         clear.disabled = !value
-        preview.hidden = !url
+        preview.hidden = !preset && !url
+        preview.removeAttribute('src')
+        prismPickerImage(preview, preset ? value : '', 'line')
         if (url) preview.src = url
-        else preview.removeAttribute('src')
-        error.hidden = !value || !!url
+        error.hidden = !value || preset || !!url
         code.setCustomValidity(error.hidden ? '' : error.textContent)
     }
     code.addEventListener('input', draw)

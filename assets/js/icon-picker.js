@@ -1,3 +1,47 @@
+// Share one request across all previews created in the same render.
+const prismPickerImage = (() => {
+    const pending = new Map()
+    const current = new WeakMap()
+    let batch = []
+    async function load() {
+        const keys = batch
+        batch = []
+        try {
+            const body = new URLSearchParams({action:'prism_picker', nonce:prismMenuIcons.nonce, keys:keys.join(',')})
+            const response = await fetch(window.ajaxurl, {method:'POST', body})
+            const art = await response.json()
+            for (const key of keys) {
+                const [code, style] = key.split('/')
+                if (!art[key]) continue
+                prismMenuIcons.icons[code][1][style] = art[key]
+                for (const img of pending.get(key)) {
+                    if (current.get(img) === key) img.src = art[key]
+                }
+            }
+        } catch (error) {
+            console.warn('Prism 图标加载失败', error)
+        } finally {
+            for (const key of keys) pending.delete(key)
+        }
+    }
+    return (img, code, style) => {
+        const key = code + '/' + style
+        current.set(img, key)
+        if (!code) return
+        const uri = prismMenuIcons.icons[code][1][style]
+        if (uri) {
+            img.src = uri
+            return
+        }
+        if (!pending.has(key)) {
+            pending.set(key, [])
+            if (!batch.length) queueMicrotask(load)
+            batch.push(key)
+        }
+        pending.get(key).push(img)
+    }
+})()
+
 document.addEventListener('DOMContentLoaded', () => {
     const menu = document.getElementById('menu-to-edit')
     const site = document.querySelector('.prism-icons #prism-menu-defaults')
@@ -41,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const img = new Image(size, size)
         img.alt = ''
         img.loading = 'lazy'
-        img.src = icons[code][1][style]
+        prismPickerImage(img, code, style)
         return img
     }
 
@@ -346,10 +390,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 tile.style.fontSize = size + 'px'
                 tile.append(custom.cloneNode(true))
             } else {
-                const [label, art] = prismMenuIcons.icons[code]
+                const [label] = prismMenuIcons.icons[code]
                 const img = new Image(size, size)
                 img.alt = title || label
-                img.src = art[previewStyle(look.style, index === 0)]
+                prismPickerImage(img, code, previewStyle(look.style, index === 0))
                 img.style.filter = tint(color)
                 tile.append(img)
             }

@@ -1,6 +1,6 @@
 /*
 Theme Name: Prism · 棱镜
-Version: 0.0.5
+Version: 0.1.0
 Theme URI: https://github.com/gentpan/Prism
 Update URI: https://github.com/gentpan/Prism
 Description: 独立的中文博客主题，配有液态玻璃导航、文章视图切换与自适应阅读版面。
@@ -1101,9 +1101,14 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
  .note-photos[data-count="4"]>div{aspect-ratio:1.25}
  .note-photos[data-count="6"]>div{aspect-ratio:1}
 }
+.note-keywords{display:flex;align-items:center;flex-wrap:wrap;min-width:0;margin-right:auto;gap:2px 14px}
+.note-keyword{display:inline-block;max-width:100%;font-size:14px;line-height:1.5;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
+.note-keywords .note-keyword{padding-block:6px}
+.note-keyword .note-hash{color:var(--blue);font-weight:600;margin-right:2px}
+.note-keywords a.note-keyword:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--blue)}
 .note-buttons{margin:12px -8px -8px 0;gap:6px;justify-content:flex-end}
 .note-buttons button{
- display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;min-height:36px;
+ flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;min-height:36px;
  padding:0 8px;background:none;border:0;color:var(--soft);font-size:13px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums
 }
 .note-buttons button svg,.note-heart{display:block;width:18px;height:18px}
@@ -1240,14 +1245,11 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 .compose-photo button:enabled:hover{background:#000;color:white}
 .note-filter{display:flex;justify-content:space-between;align-items:center;margin-block:20px;gap:12px;font-size:15px}
 .note-filter a{flex:none;color:var(--blue);font-size:14px}
-.note-entry .prose .note-keyword-slot{margin-inline:.12em;text-decoration:none;border:none}
-.note-keyword-slot:hover .note-keyword{filter:brightness(1.12)}
-.note-keyword{display:inline-flex;vertical-align:middle;align-items:center;background:var(--blue-fill);color:#fff;font-size:14px;line-height:1.45;max-width:100%;padding:2px 8px;font-weight:520;overflow-wrap:anywhere}
 .note-details{margin-top:14px;gap:5px;font-size:13px;color:var(--soft)}
 
 @supports(corner-shape:squircle){
- .compose-dialog :is(textarea,input,button,.compose-photo img),.note-compose-root .compose-primary,.note-keyword{border-radius:16px;corner-shape:squircle}
- .note-keyword,.compose-photo button{border-radius:10px}
+ .compose-dialog :is(textarea,input,button,.compose-photo img),.note-compose-root .compose-primary{border-radius:16px;corner-shape:squircle}
+ .compose-photo button{border-radius:10px}
  .compose-dialog textarea{border-radius:24px}
 }
 @media(max-width:620px){

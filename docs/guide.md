@@ -33,7 +33,7 @@
 ### 在前台发布说说
 
 - 使用有发布权限的账号登录，打开「说说」页面，点击「发布说说」。正文和图片至少填一项。上传图片需要媒体上传权限。
-- 输入多个关键词时用空格分开，例如「#散步 #摄影 #日常」。输入框下方会预览徽章，发布后点击正文中的徽章可查看相同关键词的说说。关键词在保存时更新，旧说说可重新保存以加入筛选。
+- 输入多个关键词时用空格分开，例如「#散步 #摄影 #日常」。输入框下方会预览关键词。发布后，关键词显示在卡片左下角，点击可查看相同关键词的说说。关键词在保存时更新，旧说说可重新保存以加入筛选。
 - 点击「图片」选择本地文件，或在「图片网址」中每行粘贴一个 HTTP/HTTPS 链接或 Markdown 图片标记 `![描述](图片网址)`，再点「添加」。两种来源合计最多 9 张，按添加顺序排列。网址图片保留原链接，不转存到媒体库。Markdown 语法仅用于图片网址输入框。
 - 手填地点会随说说公开。「定位取天气」只保存天气快照，不会自动填写公开地点。
 
@@ -96,7 +96,7 @@ WordPress 自带的菜单、媒体库和自定义页面继续使用同一份设�
 
 图标背景默认为透明，清除背景色可恢复透明。选择深色背景时，默认黑灰图标会自动提亮。自定义图标颜色时请同时检查前景和背景的对比度。
 
-[全部图标代号](icons.md) 共 200 个，每个代号有三种样式。玻璃图标位于 `assets/icons/`，其中 166 枚基于 Kubai Icons 的 MIT 图形调整，许可见 `assets/licenses/kubai-icons.txt`。线性和实心图标位于其子目录 `line/` 和 `solid/`，由 Kubai Line 导出，许可见 `assets/licenses/kubai-line.txt`。线性在 24 网格上用 1.5 线宽，实心版中没有封闭区域的箭头、友链、订阅和随机图标用加粗笔画。添加图标时，分别放入同名独立 SVG，并将英文代号与中文名加入 `catalog.json`，在 `groups.json` 中指定分类。前台只请求当前页面引用的图片。玻璃导航负责选中、悬停和移动折射，图标本身为静态 SVG。
+[全部图标代号](icons.md) 共 200 个，每个代号有三种样式。开发源码中的玻璃图标位于 `assets/icons/`，其中 166 枚基于 Kubai Icons 的 MIT 图形调整，许可见 `assets/licenses/kubai-icons.txt`。线性和实心图标位于其子目录 `line/` 和 `solid/`，由 Kubai Line 导出，许可见 `assets/licenses/kubai-line.txt`。线性在 24 网格上用 1.5 线宽，实心版中没有封闭区域的箭头、友链、订阅和随机图标用加粗笔画。添加图标时，分别放入同名独立 SVG，并将英文代号与中文名加入 `catalog.json`，在 `groups.json` 中指定分类。安装包把图标合并到 `assets/icons.pack`。前台按索引读取当前页面需要的图形，后台图标选择器按需批量加载。玻璃导航负责选中、悬停和移动折射，图标本身为静态 SVG。
 
 ## 分类图标和横幅
 
@@ -134,8 +134,16 @@ WordPress 自带的菜单、媒体库和自定义页面继续使用同一份设�
 
 ## 主题目录
 
+### 安装包
+
+0.1.0 起，安装包由 `npm run package` 生成。解压后的主题包含 5 个 PHP 文件。公共模板保留 `header.php`、`footer.php` 和 `comments.php`，其余视图由 `index.php` 和 `functions.php` 分发。原有页面保留 `page-templates/*.php` 模板标识，无需重新分配。子主题可继续使用同名模板和 `template-parts/` 片段。
+
+前台样式和交互分别由 `style.css`、`assets/prism.min.js` 提供。需要主题控件的管理界面加载 `assets/admin.min.css`、`assets/admin.min.js`。图标内嵌为 SVG 图片，使用内容安全策略时请检查 `img-src` 是否允许 `data:`。自定义代码可使用 `prism_icon( 'camera', 24 )` 或短代码 `[prism_icon name="camera"]` 显示图标。第三方许可和署名汇总在 `LICENSE`。
+
+### 开发源码
+
 - 根目录的 `style.css` 声明主题信息并控制排版，`header.php` 和 `footer.php` 提供公共页头、页脚。`home.php`、`single.php`、`page.php`、`archive.php`、`category.php`、`search.php` 和 `404.php` 按 WordPress 模板层级加载，`index.php` 作为后备模板。
-- `functions.php` 加载 `inc/inc-*.php`，分别负责主题初始化、资源加载、模板函数、分类横幅、评论、随机访问和社交图标。
+- `functions.php` 加载 `inc/` 下的七个模块，分别处理基础功能、页面布局、说说和评论、媒体、图标、主题设置和版本更新。
 - `template-parts/` 存放可复用的页面片段，`page-templates/archives.php` 是可分配给页面的归档模板。搜索表单和评论分别在根目录的 `searchform.php` 和 `comments.php`。
 - `assets/` 包含编译后的样式、脚本、图片和授权文件。
 
