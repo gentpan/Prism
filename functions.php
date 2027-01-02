@@ -4,6 +4,8 @@ defined( 'ABSPATH' ) || exit;
 const PRISM_PACKED = false;
 
 require_once get_theme_file_path( 'inc/core.php' );
+require_once get_theme_file_path( 'inc/login.php' );
+require_once get_theme_file_path( 'inc/passkeys.php' );
 require_once get_theme_file_path( 'inc/article.php' );
 require_once get_theme_file_path( 'inc/layout.php' );
 require_once get_theme_file_path( 'inc/presence.php' );

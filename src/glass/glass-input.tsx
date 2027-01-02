@@ -64,7 +64,7 @@ export type GlassInputProps = {
   shake?: boolean
   /** Glass look. Default `clear`: frosts and bends what is behind. `tinted` takes the field's own `bg-*` class. */
   material?: GlassMaterial
-  /** Which glass (clear): `hybrid`, the kit's own `liquid` or the milky `frosted` (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid` (`liquid` where you tint or tune the glass yourself). */
+  /** Which glass (clear): `hybrid`, the kit's own `liquid` or the milky `frosted` (see glass-surface.tsx). Default: `hybrid` (`liquid` where you tint or tune the glass yourself). */
   surface?: GlassSurface
   /** Clear glass: how much tint covers the backdrop (0–1, default 0.74, as Search's). */
   tint?: number
@@ -89,9 +89,7 @@ const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon
 // field, and the engine's gap (DROPLET_GAP in glass-layer.tsx, 0.25). The text's room closes by it.
 const APART = 1.25
 
-// Search's field glass: Button's glass with a frosted face that takes a quarter of the kit's
-// light, a hairline of dark on its very edge, vivid colour through it and Card's shadow. The same
-// values as OPTICS in glass-search.tsx, so a field and a search field side by side are one material.
+// A frosted field with a fine dark edge and a soft shadow.
 const OPTICS: GlassOptics = {
   outlineColor: '#000000',
   outlineAlpha: 0.13,

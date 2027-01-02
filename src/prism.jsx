@@ -3,7 +3,6 @@ import {createPortal} from 'react-dom'
 import {enhanceArticle} from './article'
 import {articleLinks,categoryLabel,enhanceContent} from './content'
 import {Dictation,supportsDictation} from './dictation'
-import {ReadingTools,toggleNight,useNight} from './reading'
 import {createRoot} from 'react-dom/client'
 import {useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {House, Archive, Camera, UserRound, BookOpen, ArrowUp, Sun, Moon, Rss, Check, Send, LayoutGrid, List} from 'lucide-react'
@@ -28,6 +27,22 @@ const $ = selector=>document.querySelector(selector)
 const read = key=>{try{return localStorage.getItem('prism-'+key)}catch{return null}}
 function save(key,value){try{localStorage.setItem('prism-'+key,value)}catch{}}
 const root = document.documentElement
+const isNight=()=>root.hasAttribute('data-night')
+const nightListeners=new Set()
+function subscribeNight(notify){
+    nightListeners.add(notify)
+    return ()=>nightListeners.delete(notify)
+}
+function useNight(){
+    return useSyncExternalStore(subscribeNight,isNight)
+}
+function toggleNight(){
+    const night=root.toggleAttribute('data-night')
+    root.dataset.theme=night?'dark':'light'
+    save('night',night?'yes':'no')
+    nightListeners.forEach(notify=>notify())
+}
+
 const narrow=matchMedia('(max-width: 920px)')
 
 function shareArticle(event){
@@ -461,21 +476,17 @@ function renderPage(mount,source){
     if(source===document)actions.replaceChildren()
     const search={endpoint:fallback.dataset.search,latest:fallback.dataset.latest,action:searchAction,query,
         topics:[...categoryLinks].map(a=>({url:a.href,label:a.textContent.trim()}))}
-    const article=$('.single-post .reader .prose:not(:has(.post-password-form))')
     const tools = source.querySelector('.footer-tools')
     const feed = tools.querySelector('.feed-address').value
     function renderNav(){
-        const night=root.hasAttribute('data-night')
-        navRoot.render(<>
-            {article && createPortal(<ReadingTools key={location.href}/>,actions)}
-            <HeaderNavigation key={String(night)} mobileTools={<>
-                <button type="button" onClick={toggleNight} aria-pressed={night}>
-                    {night?<Sun/>:<Moon/>}主题切换
-                </button>
-                <FeedButton feed={feed} menu/>
-            </>}
-                {...{links,categories,actions,randomLink,search,narrow}}/>
-        </>)
+        const night=isNight()
+        navRoot.render(<HeaderNavigation key={String(night)} mobileTools={<>
+            <button type="button" onClick={toggleNight} aria-pressed={night}>
+                {night?<Sun/>:<Moon/>}主题切换
+            </button>
+            <FeedButton feed={feed} menu/>
+        </>}
+            {...{links,categories,actions,randomLink,search,narrow}}/>)
     }
     renderNav()
 

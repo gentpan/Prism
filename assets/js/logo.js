@@ -43,14 +43,11 @@
         timer = setTimeout(update, 350)
     }
     panel.querySelector('[data-logo-picker]')?.addEventListener('click', () => {
-        const picker = wp.media({title:'选择站点 Logo', button:{text:'使用这张图片'}, library:{type:'image'}, multiple:false})
-        picker.on('select', () => {
-            const item = picker.state().get('selection').first().toJSON()
+        prismPickImage('选择站点 Logo', item => {
             id.value = item.id
             url.value = item.url
             update()
         })
-        picker.open()
     })
     update()
 })()

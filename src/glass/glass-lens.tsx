@@ -185,7 +185,7 @@ export type GlassLensProps = {
   /** Drag axis. Omit to follow `aria-orientation` / `data-orientation` on the container, or the options' layout. */
   orientation?: 'horizontal' | 'vertical'
   disabled?: boolean
-  /** Which glass (see glass-surface.tsx). With `frosted` and `hybrid` the track is a GlassLayer of that surface; the `frosted` lens bends as GlassTabBar's does, the `hybrid` one is the kit's own clear lens. Default: the nearest GlassSurfaceProvider's, else `liquid`. */
+  /** Which glass (see glass-surface.tsx). With `frosted` and `hybrid` the track is a GlassLayer of that surface; the `frosted` lens bends as GlassTabBar's does, the `hybrid` one is the kit's own clear lens. Default: `liquid`. */
   surface?: GlassSurface
 }
 

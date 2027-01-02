@@ -99,6 +99,12 @@ export function Dictation({input,assets,onBusy}){
             task.stream=stream
             const failed=()=>finish(task,'录音中断，请检查麦克风。')
             stream.getAudioTracks()[0].onended=failed
+            function processAudio(audio){
+                if(current.current!==task)return
+                clearTimeout(task.timeout)
+                task.samples=audio.getChannelData(0).slice(0,limit*16000)
+                transcribe(task)
+            }
             const parts=[]
             const ctx=task.context
             if(ctx){
@@ -124,9 +130,7 @@ export function Dictation({input,assets,onBusy}){
                         source.connect(offline.destination)
                         source.start()
                         const audio=await offline.startRendering()
-                        clearTimeout(task.timeout)
-                        task.samples=audio.getChannelData(0).slice(0,limit*16000)
-                        transcribe(task)
+                        processAudio(audio)
                     }catch{failed()}
                 }
                 ctx.createMediaStreamSource(stream).connect(node)
@@ -142,9 +146,7 @@ export function Dictation({input,assets,onBusy}){
                     try{
                         const bytes=await new Blob(parts).arrayBuffer()
                         const audio=await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes)
-                        clearTimeout(task.timeout)
-                        task.samples=audio.getChannelData(0).slice(0,limit*16000)
-                        transcribe(task)
+                        processAudio(audio)
                     }catch{failed()}
                 }
                 recorder.start()

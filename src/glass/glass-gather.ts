@@ -1,12 +1,5 @@
 // glass-gather — the page leans in towards a point, lets go, and a ripple runs out of it.
 //
-// What arrives on a page nobody pressed (a toast) is met by the page itself: for a third of a
-// second the page around the place it lands is drawn in towards that place, softening in a ring
-// around it; then it lets go, and one crest runs outwards and leaves the page flat again.
-//
-//   const stop = gatherPage({ x, y })   // a point of the viewport, CSS px
-//   stop?.()                            // the page is let go at once (the picture has gone stale)
-//
 // A page that is waiting on something it was asked for (a route that is loading) leans in for as
 // long as that takes, and its caller keeps the time: `leanPage` is the lean alone, and the ripple
 // only when its caller runs one.
@@ -33,9 +26,7 @@
 //   · glimm's crest is a band that crosses a box with the new view behind it. Nothing changes
 //     behind this one: it is a ring that leaves the point, and it carries no colour of its own
 //     (glass in this kit draws no light of its own, and neither does what comes with it);
-//   · the lean lasts 360 ms, not 620: a toast must not be kept waiting.
-// It runs on the engine's frame (`engine.drive`), in one WebGL2 context of its own, made on the
-// first gather, or ahead of it by what may gather the page later (`warmGather`: a toaster).
+// It runs on the engine's frame (`engine.drive`), in one WebGL2 context of its own.
 // Nothing happens under reduced motion, or without WebGL2.
 // COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
@@ -45,9 +36,8 @@ import { clamp, getGlassEngine, surfaceColorOf } from './engine'
 /**
  * The lean and the ripple. `span` is the length the field is measured by, in CSS px (glimm: the
  * shorter side of its box): the lean is strongest 0.45 × span from the point and the field ends
- * `reach` × span from it, where the page is no longer moved. `in` is how long the page leans in,
- * `release` how long it takes to let go, `run` how long the crest takes to reach the end of the
- * field (all ms). `peek` is where the crest starts, as a share of the reach, and `tight` how
+ * `reach` × span from it, where the page is no longer moved.
+ * `peek` is where the crest starts, as a share of the reach, and `tight` how
  * narrow it is (its half-width is half the reach over the root of it).
  * How hard the page moves: `pull` is the share of its distance from the point a place is read
  * further out by, at the point itself, and `falloff` the share of the span over which that fades
@@ -55,16 +45,10 @@ import { clamp, getGlassEngine, surfaceColorOf } from './engine'
  * own, `haze` in the options), `crest` and `trough` how far the
  * ripple pushes the page on and pulls it back, `wake` the blur behind the crest and `split` how
  * far apart the colours are read at it (all CSS px on a span of 600 or more, less on a shorter one).
- * Read as each gather begins (the times on every frame), so /toast-lab can tune them.
  */
 export const GATHER = {
   span: 420,
   reach: 1.15,
-  in: 360,
-  release: 220,
-  run: 1100,
-  ramp: 140,
-  ringIn: 120,
   peek: 0.08,
   tight: 28,
   pull: 0.16,
@@ -317,7 +301,7 @@ function fieldOf(): Field | null {
  * The page is `calm` once nobody has touched or scrolled it for that long and nothing on it moves,
  * or has gone on moving for `most` (the engine goes by the same for its own programs).
  */
-const AHEAD = { wait: 2000, again: 100, calm: 1000, most: 4000 }
+const AHEAD = { again: 100, calm: 1000, most: 4000 }
 const STIRS = ['pointermove', 'pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown'] as const
 /**
  * Makes things ahead a step at a time, each in an idle period of its own, so that a press is never
@@ -361,85 +345,12 @@ export function whileIdle(step: (calm: boolean) => boolean, wait = 0): () => voi
   return stop
 }
 
-/** A program's first draw, ahead of the frame that needs it: one pixel of the field, which is not on the page. */
-function drawFirst({ gl, tex }: Field) {
-  if (!tex) {
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1)
-  }
-  gl.viewport(0, 0, 1, 1)
-  gl.drawArrays(gl.TRIANGLES, 0, 3)
-  gl.clearColor(0, 0, 0, 0)
-  gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.flush()
-}
-
-/**
- * What the first gather would make as it is asked for, made ahead of it: the field's context and
- * its program, compiled and drawn with once. For what may gather the page at any time from now on (a
- * toaster): made in the middle of it, they hold up the frame a toast is put up in. No picture of
- * the page is taken, and nothing is put on it. Returns what stops it.
- */
-export function warmGather(): () => void {
-  return whileIdle((calm) => {
-    // (A gather that came first has made it all. Under reduced motion none will come.)
-    if (field !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-    const it = begin()
-    if (!it) return false
-    if (!calm || !it.finished()) return true
-    const f = fieldOf()
-    if (f) drawFirst(f)
-    return false
-  }, AHEAD.wait)
-}
-
-/**
- * The picture made ahead of a lean (`warmLean`), kept for as long as the page is surely the page it
- * shows: `key` is where it was taken, `fresh` whether nothing has changed since. Anything that may
- * change how the page looks lets it go, and the lean then takes its own, as it always did: a change
- * in the document (a theme too: the whole of it is watched), a scroll, a press, a pointer or a
- * focus that lands elsewhere, a font or an image that arrives, an animation that starts. Only
- * `keep` and what is in no picture (`skip`) may change under it. Once let go it is not made again:
- * a page that changes by itself would have it made for ever.
- */
-let ahead: { key: string; keep?: Element; fresh: () => boolean; drop: () => void } | null = null
-const CHANGES = ['scroll', 'load', 'input', 'change', 'toggle', 'pointerover', 'pointerdown', 'focusin', 'focusout', 'keydown', 'animationstart', 'transitionrun', 'fullscreenchange'] as const
-function keepAhead(key: string, keep: Element | undefined, skip: (el: Element) => boolean) {
-  const outside = (node: EventTarget | null) => {
-    let el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null
-    // (The document and the window themselves are the page.)
-    for (; el; el = el.parentElement) if (el === keep || skip(el)) return false
-    return true
-  }
-  const changed = (records: MutationRecord[]) =>
-    records.some((r) => {
-      // The kit's own marks, and its canvases as they come and go (the field itself, after a warm).
-      if (r.type === 'attributes' && r.attributeName?.startsWith('data-glass')) return false
-      if (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof Element && n.hasAttribute('data-glass-skip'))) return false
-      return outside(r.target)
-    })
-  const off = new AbortController()
-  const drop = () => {
-    observer.disconnect()
-    off.abort()
-    if (ahead === mine) ahead = null
-  }
-  const observer = new MutationObserver((records) => void (changed(records) && drop()))
-  const mine = { key, keep, fresh: () => !changed(observer.takeRecords()), drop }
-  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })
-  for (const type of CHANGES) addEventListener(type, (e) => void (outside(e.target) && drop()), { capture: true, passive: true, signal: off.signal })
-  document.fonts?.addEventListener('loadingdone', drop, { signal: off.signal })
-  ahead = mine
-}
-
 type Run = { end: () => void; gather: number }
 /** The gather that is on the page now. */
 let running: Run | null = null
 
 /** How long after a lean the field keeps its size, in case another comes (ms). What a turn is drawn with goes by the same (`glass-sweep.ts`). */
 export const REST = 10_000
-/** How many slides are on the page that may lean it at any moment. */
-let held = 0
 let resting = () => {}
 /**
  * The field's texture and its canvas are each as large as what a lean covers, on a phone most of
@@ -453,7 +364,7 @@ function letGo() {
   resting()
   if (!field) return
   resting = whileIdle((calm) => {
-    if (!field || running || ahead || held) return false
+    if (!field || running) return false
     if (!calm) return true
     field.gl.deleteTexture(field.tex)
     field.tex = null
@@ -461,18 +372,6 @@ function letGo() {
     return false
   }, REST)
 }
-/** Keeps it all for as long as a slide that may pull the page is on it (`pullPage`). Returns what ends that. */
-export function holdLean(): () => void {
-  held++
-  return () => {
-    if (--held) return
-    ahead?.drop()
-    letGo()
-  }
-}
-
-const ease = (t: number) => t * t * (3 - 2 * t)
-
 export type GatherOptions = {
   /** The length the field is measured by, in CSS px (default 420): the page leans most 0.45 × this from the point, and is left alone past 1.15 × this. */
   span?: number
@@ -507,8 +406,6 @@ function play(
   options: GatherOptions,
   frame: (t: number, from: number, reach: number) => Frame | null,
   fixed?: () => boolean,
-  /** Nothing is played: the picture is made for the lean that will begin here (see `ahead`). Called once if something was missing from it (an icon drawn for the first time) and has loaded since. */
-  warm?: () => void,
 ): { end: () => void; canvas: HTMLCanvasElement } | null {
   if (!canGather()) return null
   const engine = getGlassEngine()
@@ -537,9 +434,7 @@ function play(
   /** An icon or an image was not ready when the picture was taken, and has loaded since. */
   let stale = false
   const onStale = () => {
-    if (!stale) warm?.()
     stale = true
-    ahead?.drop()
   }
   const take = () => {
     stale = false
@@ -574,10 +469,6 @@ function play(
   canvas.style.height = `${h}px`
   gl.viewport(0, 0, canvas.width, canvas.height)
   gl.activeTexture(gl.TEXTURE0)
-  const key = [left, top, w, h, dpr, scrollX, scrollY, surfaceColorOf(document.body)].join()
-  /** The texture already holds the page as it is now: the picture made ahead of this lean. */
-  const ready = !warm && !!f.tex && ahead?.key === key && ahead.keep === options.keep && ahead.fresh() && !moving()
-  ahead?.drop()
   // Storage is made once for a size, with every mip level (the haze reads them), and written in place.
   if (!f.tex || f.tw !== picture.width || f.th !== picture.height) {
     if (f.tex) gl.deleteTexture(f.tex)
@@ -591,9 +482,7 @@ function play(
     f.tw = picture.width
     f.th = picture.height
   } else gl.bindTexture(gl.TEXTURE_2D, f.tex)
-  if (!ready) take()
-  // A page that plays by itself (an animation, a video, a canvas) has no picture that lasts.
-  if (warm && !stale && !moving() && ![...document.querySelectorAll('video, canvas')].some((el) => el !== canvas && !options.keep?.contains(el) && !el.closest('[data-glass-skip]'))) keepAhead(key, options.keep, skip)
+  take()
   let takenAt = performance.now()
 
   const scale = clamp(span / 600, 0.25, 1)
@@ -646,7 +535,7 @@ function play(
     removeEventListener('resize', end)
     canvas.remove()
     if (running === run) running = null
-    if (!warm) letGo()
+    letGo()
   }
   // (Once the picture is fixed the page under it is changing, and may scroll as it does: its caller ends it.)
   const scrolled = () => {
@@ -719,7 +608,7 @@ function play(
 }
 
 /** Whether the page can be gathered here and now: not under reduced motion, not on a hidden page, and with WebGL2. */
-export function canGather() {
+function canGather() {
   if (typeof window === 'undefined' || document.hidden) return false
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
   if (!getGlassEngine()) return false
@@ -727,54 +616,10 @@ export function canGather() {
   return !!fieldOf()
 }
 
-/**
- * Gathers the page towards a point of the viewport (CSS px), then lets it go. One gather at a
- * time: a second one takes over from the first where the first had the page. Returns what ends
- * it at once, or `null` when nothing was started (reduced motion, no WebGL2, a hidden page).
- */
-export function gatherPage(point: { x: number; y: number }, options: GatherOptions = {}): (() => void) | null {
-  /** How far in the page was when it was let go. */
-  let top0 = 1
-  const run = play(point, options, (t, from, reach) => {
-    if (t < GATHER.in) {
-      const pull = t / GATHER.in
-      top0 = from + (1 - from) * ease(pull) * pull
-      return { gather: top0, haze: top0, front: 0, ring: 0 }
-    }
-    const since = t - GATHER.in
-    const k = clamp(since / GATHER.run)
-    if (k >= 1) return null
-    const gather = top0 * Math.max(0, 1 - since / GATHER.release) ** 2
-    const front = (GATHER.peek + (1 - GATHER.peek) * (1 - (1 - k) ** 2.4)) * reach
-    const ring = (1 - k) ** 1.2 * ease(clamp(since / GATHER.ramp)) * ease(clamp(since / GATHER.ringIn))
-    return { gather, haze: gather, front, ring }
-  })
-  return run && run.end
-}
-
 /** Starts the browser on the program of the lean, if it has not been, and says whether it has compiled: what asks for a lean from then on waits for nothing. */
 export const leanCompiled = (): boolean => {
   const it = begin()
   return !it || it.finished()
-}
-
-/** The lean's program draws for the first time, ahead of the first lean (see `whileIdle`): for a calm moment. */
-export function primeLean() {
-  if (field && !running) drawFirst(field)
-}
-
-/**
- * What a lean makes the first time it is asked for, made ahead of it while nothing moves: the
- * field's context and program, the storage of its picture, and one picture of the page (which
- * also reads the page's fonts and icons for the first time). Nothing is put on the page: the
- * field is taken away again in the same task. A lean that begins at the same place begins with this
- * picture when nothing on the page has changed since, and takes its own when anything has (see
- * `ahead`). `missing` is called once if an icon or an image was not in it yet and has loaded since:
- * that picture is let go, and a caller may make it again. Nothing happens while a gather is on the page.
- */
-export function warmLean(point: { x: number; y: number }, options: GatherOptions = {}, missing: () => void = () => {}): void {
-  if (running) return
-  play(point, options, () => null, undefined, missing)?.end()
 }
 
 /** The furthest a lean goes: twice the gather's own. Past 1 the page is drawn in harder than a gather draws it (a blow, before it is let go). */

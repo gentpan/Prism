@@ -80,17 +80,11 @@
             const detail = [format, dimensions, item?.filesizeHumanReadable].filter(Boolean).join(' · ')
             show(item?.sizes?.[size]?.url || item?.url, detail)
         }
-        choose.onclick = () => {
-            const picker = wp.media({title:choose.textContent,button:{text:'使用这张图片'},library:{type:'image'},multiple:false})
-            // Only this picker should apply the category-specific size limit.
-            if (picker.uploader) {
-                const params = picker.uploader.options.uploader.params
-                params.prism_category_image = input.name
-                params.prism_category_nonce = field.closest('form').elements.prism_category_nonce.value
-            }
-            picker.on('select', () => update(picker.state().get('selection').first().toJSON()))
-            picker.open()
-        }
+        // Only this picker should apply the category-specific size limit.
+        choose.onclick = () => prismPickImage(choose.textContent, update, {
+            prism_category_image: input.name,
+            prism_category_nonce: field.closest('form').elements.prism_category_nonce.value
+        })
         remove.onclick = () => update(null)
         return () => update(null)
     }

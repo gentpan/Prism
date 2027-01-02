@@ -42,7 +42,7 @@ export type GlassTabBarLens = 'frosted' | 'liquid'
 export type GlassTabBarProps<T extends string> = {
   items: readonly GlassTabBarItem<T>[]
   value?: NoInfer<T>
-  /** Which glass: the kit's own `liquid`, the milky `frosted`, or `hybrid`, frosted with a brighter rim whose light follows the pointer (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid` (`liquid` where you tint or tune the glass yourself). */
+  /** Which glass: the kit's own `liquid`, the milky `frosted`, or `hybrid`, frosted with a brighter rim whose light follows the pointer (see glass-surface.tsx). Default: `hybrid` (`liquid` where you tint or tune the glass yourself). */
   surface?: GlassSurface
   /** The glass of the lens the selection lifts into: `frosted`, lit from above with a fine line round it, or `liquid`, the kit's own clear glass with a bright rim. Default: `frosted` on a `hybrid` or `frosted` bar, `liquid` on a `liquid` one. */
   lens?: GlassTabBarLens

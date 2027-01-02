@@ -43,9 +43,8 @@
 .prism-social-order{display:grid;grid-template-columns:40px 40px 60px;column-gap:8px}
 .prism-social-order .prism-social-label{grid-column:1/-1}
 .prism-social .prism-social-order .button{
-    display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.4
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.4;padding:0
 }
-.prism-social .prism-social-order .button{padding:0}
 .prism-social #prism-social-samples{gap:8px;min-height:44px}
 @container(min-width:841px){
     /* The first link labels the columns. Retain accessible labels on subsequent rows. */

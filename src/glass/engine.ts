@@ -51,7 +51,7 @@ export type GlassFace = {
   kitLight?: number
   /**
    * Under 1 the face is laid over the lens's own glass, by this much, on the body and not on a blob
-   * melted into it (a control whose surface is coming out of it, GlassPopup). Left out, it is the whole glass.
+   * melted into it (a control whose surface is coming out of it). Left out, it is the whole glass.
    */
   share?: number
   /** With `share`: how far past the body it fades out over a blob melted into it, in CSS px (default 3). */
@@ -345,13 +345,13 @@ export type GlassView = {
   pressArea?: Element
   /**
    * `false`: this surface does not take the engine's light around a choice pressed in it (see the
-   * rule above GLOW), because it brings that light itself (GlassPopup's lists do) or wants none.
+   * rule above GLOW), because it brings that light itself or wants none.
    */
   choices?: boolean
   /**
    * Set by the engine: where a pull has this glass (px from its rest) and how it stretches its
    * host (1 = not at all), as written on the host this frame. A view reads it to undo the stretch
-   * on its canvas and draw it in the glass instead (GlassLayer and GlassPopup do).
+   * on its canvas and draw it in the glass instead.
    */
   pulled?: { x: number; y: number; sx: number; sy: number }
   /**
@@ -361,8 +361,7 @@ export type GlassView = {
    */
   near?: Element[]
   /**
-   * `true`: this glass follows its host by measuring it in `lens`, on every frame (GlassPopup's
-   * control does). So it is asked for it on every frame a finger moves, too, whatever that drags
+   * `true`: this glass follows its host by measuring it in `lens`, on every frame. So it is asked for it on every frame a finger moves, too, whatever that drags
    * along; other glass rides with the page and is spared.
    */
   follows?: boolean
@@ -463,7 +462,7 @@ export function stepSpring(s: Spring, target: number, { omega, zeta }: { omega: 
  *
  * - A button is lit by GLOW: a press lets light in where it lands, the light holds a moment and
  *   fades as it spreads. A view says `button: true` and the engine does the rest (Button, Action
- *   Button and Button Group, through GlassLayer). The control of a surface that opens (GlassPopup)
+ *   Button and Button Group, through GlassLayer). The control of a surface that opens
  *   is a button too and brings the same light itself (`glow` on its lens), because there it goes
  *   on to open the surface.
  * - A surface is lit by LIGHT alone: a soft white light where the press lands, for as long as it
@@ -586,7 +585,7 @@ export const MIRROR = {
 
 /**
  * The same light on a small control: a single icon, or a label of about five letters (up to
- * roughly twice as wide as it is tall, as in GOOEY). In between the two sets are blended. The
+ * roughly twice as wide as it is tall, as in a popover). In between the two sets are blended. The
  * light stays close to the press there, comes up slower and holds until the surface is half open.
  */
 export const GLOW_SMALL: typeof GLOW = { ...GLOW, reach: 0.7, spread: 0.7, riseSpeed: 24, coverUntil: 0.5 }
@@ -598,10 +597,6 @@ export const GLOW_SMALL: typeof GLOW = { ...GLOW, reach: 0.7, spread: 0.7, riseS
  */
 export const GLOW_BRIEF = { hold: 0.05, riseSpeed: 90, fadeSpeed: 11, spreadSpeed: 10 }
 
-/** The light on a morphing control (Popover): GLOW's, staying longer and adding up a little further. */
-export const MORPH_GLOW: typeof GLOW = { ...GLOW, stack: 3.5, hold: 0.5 }
-export const MORPH_GLOW_SMALL: typeof GLOW = { ...GLOW_SMALL, stack: MORPH_GLOW.stack, hold: MORPH_GLOW.hold }
-
 /**
  * LIGHT, the light every glass takes under a press and the only one a surface takes (the rule is
  * above GLOW): glass lit from within, beginning where the press landed. A press (any
@@ -610,7 +605,7 @@ export const MORPH_GLOW_SMALL: typeof GLOW = { ...GLOW_SMALL, stack: MORPH_GLOW.
  * It follows nothing, and a pointer that only rests on the glass lights nothing. It is white laid over the
  * glass: strongest at that point, falling off evenly to nothing at its radius, and it never
  * leaves the glass. Every glass takes it: the kit's controls, and a surface that opens
- * (GlassPopup), on top of its own light (GLOW). A lens that says `pointerLight: false` does not,
+ * on top of its own light (GLOW). A lens that says `pointerLight: false` does not,
  * and `on: false` turns it off everywhere. The light and its numbers are those of Glass HQ's liquid-glass 0.0.2 (MIT,
  * https://github.com/Glass-HQ/liquid-glass). Read on every frame: do not tune them casually.
  */
@@ -656,8 +651,7 @@ export const SPRINGS = {
  * when let go. It is for buttons: the engine does it for glass whose view says `pull: true`
  * (GlassLayer does, so Button, Action Button and Button Group; `pull={false}` there keeps one in
  * its place), the innermost one under the press, by moving and stretching its host (CSS
- * `translate` and `scale`, content included). The control of a surface that opens (GlassPopup:
- * Select, Dropdown Menu, Popover, Menu) is a button too while it is shut, and opens when the press
+ * `translate` and `scale`, content included). The control of a surface that opens (a menu, for example) is a button too while it is shut, and opens when the press
  * is let go on it. No other glass is pulled, and `on: false` here turns it off everywhere. The motion and its numbers are those of Glass HQ's liquid-glass 0.0.2 (MIT,
  * https://github.com/Glass-HQ/liquid-glass). Read on every frame: do not tune them casually.
  */
@@ -743,7 +737,7 @@ export function cohesionSoftness(height: number) {
 
 /**
  * Budding: a row of droplets let out of a body's end as one chain (GlassLayer with more than one
- * `data-glass-drop`; GlassSearch's layers). The body pulls back, and its end leaves the first
+ * `data-glass-drop`). The body pulls back, and its end leaves the first
  * droplet behind where that one belongs: it swells there and pinches off. The others come out
  * of the first one's far side as one small string, and grow as they spread to their places,
  * letting go of each other on the way. Going back in is one quick motion (SPRINGS.budIn). Each
@@ -771,50 +765,7 @@ export const BUD = {
   softness: 0.26,
 }
 
-/**
- * Presses the kit sends itself: GlassPopup keeps a press that would open its surface and hands it
- * on when it is let go. Such a press is no pointer holding the glass: nothing is pulled or lit by
- * it, and no release follows it. Whoever dispatches one adds it here first.
- */
-export const HANDED_ON = new WeakSet<Event>()
-
-/**
- * The kit's two tempos. `default`: every motion at the time it was made with. `quick`: the same
- * motions in less time, after Emil Kowalski's rules for interface motion: a list or a menu that opens
- * is in place within 2% by 250 ms and gone by 200 (closing a little faster than opening), a
- * disclosure by 300, a label that changes by 250. Only the time changes, never the shape. The page's tempo is `setGlassTempo`'s
- * (it also marks <html data-glass-tempo>); a component's `tempo` prop overrides it for that one.
- */
 export type GlassTempo = 'default' | 'quick'
-/** What `quick` plays the motions at. Popups: × their pace. Menu: its spring times (seconds). */
-export const QUICK = {
-  /** The stretch (Select, Dropdown Menu): 2.12 × as fast opening (in place by 250 ms), 1.12 × closing (gone by 200 ms). */
-  stretch: { open: 2.12, close: 1.12 },
-  /** The morph (Popover, Dropdown Menu `over`): the way down included, in place by 250 ms; back in by 200 ms. */
-  morph: { open: 3.4, close: 2.08 },
-  /** The growing menu (Menu): MENU.open and MENU.close in place of Glass HQ's 0.42 and 0.32. */
-  menu: { open: 0.4, close: 0.27 },
-}
-let tempoNow: GlassTempo = 'default'
-const tempoListeners = new Set<() => void>()
-/** The page's tempo. */
-export const glassTempo = () => tempoNow
-/** Sets the page's tempo, for every component that has no `tempo` of its own. */
-export function setGlassTempo(tempo: GlassTempo) {
-  tempoNow = tempo
-  if (typeof document !== 'undefined') {
-    if (tempo === 'quick') document.documentElement.dataset.glassTempo = 'quick'
-    else delete document.documentElement.dataset.glassTempo
-  }
-  tempoListeners.forEach((l) => l())
-}
-/** Told whenever the page's tempo changes (for React: useGlassTempo in glass-layer.tsx). */
-export function onGlassTempo(listener: () => void) {
-  tempoListeners.add(listener)
-  return () => void tempoListeners.delete(listener)
-}
-/** A component's tempo: its own `tempo` prop, else the page's. */
-export const tempoOf = (own?: GlassTempo) => own ?? tempoNow
 /**
  * The CSS times `quick` changes, as custom properties: a label or an icon that changes (GlassSwap,
  * Action Button's letters, a popup control's label). The nearest `data-glass-tempo` decides, so a
@@ -827,210 +778,6 @@ export const TEMPO_CSS = `[data-glass-tempo=quick]{--glass-swap-time:.25s;--glas
 export function rubberBand(offset: number, limit: number, resistance = 0.55) {
   if (!(limit > 0)) return 0
   return Math.sign(offset) * limit * (1 - 1 / ((Math.abs(offset) * resistance) / limit + 1))
-}
-
-/**
- * The gooey popup: a surface (a list, a menu, a popover) that swells out of its anchor as one
- * body of glass, holds on by a neck that thins and snaps, and plays the same motion backwards to
- * close. Used by GlassPopup (`glass-popup.tsx`). These values are the look: do not tune them casually.
- */
-export const GOOEY = {
-  /** How heavy the two halves are. Heavier glass is thrown less by a jolt and swings back slower. */
-  weight: 6,
-  /** The panel opening: speed, and damping (below 1 it overshoots as it lands). */
-  openSpeed: 11,
-  openDamping: 1,
-  /** Closing replays the opening backwards, at closeSpeed / openSpeed × its pace (equal = the same pace). */
-  closeSpeed: 26,
-  /** The panel lets go of the trigger once it is this far open (0–1). */
-  detachAt: 0.1,
-  /** How fast the neck thins once it lets go (lower = a slower snap). */
-  snapSpeed: 5.6,
-  /** Bridge softness in px at full strength, and how far the panel leans back towards the trigger. */
-  neckSoftness: 50,
-  neckPull: 11,
-  /** The jolt when the neck snaps: its strength, how fast it swings, how soon it dies out (higher = sooner). */
-  kick: 6,
-  recoilSpeed: 4,
-  recoilDamping: 1,
-  /** How far each half is thrown by a jolt, and how far the trigger sags while attached (px). */
-  triggerJolt: 0,
-  panelJolt: 0,
-  triggerSag: 6,
-  /** The list: how far open the panel is when the first option appears (0–1), the delay between options and each one's fade (seconds). */
-  itemsAt: 0.85,
-  itemsGap: 0.06,
-  itemsFade: 0.22,
-  /**
-   * Small controls only: a single icon, or a label of about five letters (up to roughly twice as
-   * wide as they are tall). The bridge is as wide as the whole control there, so it gets its own
-   * softness in px (in place of neckSoftness), a fade of that softness towards the control's far
-   * edge (0–1, and how far in it recovers, × the height) and a neck no thinner than this × the
-   * height, at first and once it has gathered. Wider controls keep the values above.
-   */
-  smallNeckSoftness: 14,
-  smallEdgeFade: 1,
-  smallEdgeReach: 0.5,
-  smallNeck: 0.6,
-  smallNeckWide: 1.2,
-}
-
-/**
- * The morphing popup: a control that becomes its surface. The surface (Card's glass, as in the
- * gooey popup) comes out over the control itself: round all the way, a little past its own box,
- * then settled, while the control lets go of its label and its glass gives way to the card. The
- * surface's content comes into focus inside it as it grows. Closing is a calmer motion of its
- * own: the content goes first and the surface slides back into the control, slowing as it lands. Used by GlassPopup with `opening: 'morph'` (`glass-popup.tsx`). These values are the
- * look: do not tune them casually.
- */
-export const MORPH = {
-  /** The side that grows the most: its speed, and damping (below 1 it lands past the surface and comes back). */
-  openSpeed: 30,
-  openDamping: 1,
-  /** The other side follows on a slower spring with more bounce. */
-  crossSpeed: 16,
-  crossDamping: 0.58,
-  /**
-   * While the first side runs ahead of the other, the glass is this much thinner across (× how
-   * far ahead, 0–1); as the other catches up and passes it, as much wider.
-   */
-  pinch: 0,
-  /** Corners, frost and the content's focus follow at this speed, without a bounce. */
-  calmSpeed: 12,
-  /** Closing replays the opening backwards, at this × its pace. */
-  closePace: 1.7,
-  /** The control's label is gone once the surface is this far out (0–1). */
-  labelOut: 0.02,
-  /** The content fades in with the calm follow, and is fully visible once that is this far (0–1). */
-  contentFade: 0.75,
-  /** How soft the label gets as it goes, and the content as it starts (a blur, CSS px). */
-  labelBlur: 0,
-  contentBlur: 5.5,
-  /** How much of the surface's growth the content takes: 1 = it is as small as the glass is, 0 = full size from the start, only cut to the glass. */
-  zoom: 1,
-  /**
-   * Not gooey: the surface and the control are two shapes laid over each other, with a clean
-   * edge where they meet. `gooey: 1` melts them there instead, by `softness` CSS px.
-   */
-  gooey: 0,
-  softness: 40,
-  /** How the surface starts, in the control's middle: 0 = a circle as tall as the control, 1 = the control's own box. */
-  seed: 1,
-  /** It stays round all the way until the calm follow is this far (0–1); its own corners come after. */
-  cornersFrom: 0.3,
-  /**
-   * Its weight. At the press the control is thrown down (`kick`: how hard; `throw`: how far a
-   * throw of 1 carries it, CSS px) and swings back at `swingSpeed`, dying out by `swingDamping`
-   * (below 1 it swings to and fro). Heavier glass is thrown less and swings slower.
-   */
-  weight: 8,
-  kick: 8,
-  swingSpeed: 17.5,
-  swingDamping: 0.6,
-  throw: 80,
-  /** The surface comes out this long after the press (seconds): the control is thrown first. */
-  openDelay: 0.1,
-  /**
-   * The surface's way into place: as it grows it is carried up to `drop` CSS px above its place
-   * (negative: below), and comes down `dropDelay` seconds after the press on a soft spring
-   * (`dropSpeed`; `dropDamping` 1 = no bounce). 0 px = it grows where it is.
-   */
-  drop: 60,
-  dropDelay: 0.2,
-  dropSpeed: 9,
-  dropDamping: 1,
-  /** Asked to close, the surface stays as it is this long (seconds) before it goes back in. */
-  closeDelay: 0,
-  /**
-   * `closeSoft: 1`: closing is a motion of its own (`0`: the opening played backwards). The
-   * surface goes back into the control on one spring with no bounce (`closeSpeed`), slowing as it
-   * lands, and the control stays still: it is not thrown, does not swell and does not light up. The content
-   * does not wait for the glass: it is gone `closeFade` seconds after the close begins. A choice's
-   * light comes into the control with the surface and narrows to `closeGlowReach` (× the control's
-   * height) as it does, so it does not flood the control. `closeKick`:
-   * with the opening played backwards, how much of the throw the control takes once the surface
-   * is back in (× `kick`; 0 = it stays still).
-   */
-  closeSoft: 1,
-  closeSpeed: 14,
-  closeFade: 0.12,
-  closeGlowReach: 1,
-  closeKick: 1,
-  /** The control's own glass (clear, lit) gives way to the card's between these two points of the calm follow (0–1). */
-  frostFrom: 0,
-  frostTo: 0.05,
-}
-
-/**
- * The growing popup: a control whose glass becomes its menu. The control's own outline is thrown
- * towards where the menu lies (below, above or beside it) and swells into it as it goes: the edge
- * that leads runs on one spring and the size on another, on each of the two axes, so the edge on
- * the control's side is carried along behind the body before it comes back to its place, and the
- * glass lands past the menu and settles. On the way it is a pill, round all the way, and takes
- * the menu's own corners once it is there. The control's label goes at once and its clear glass gives
- * way to the card's early on; the menu's content comes into focus
- * under the glass a little larger than it is, from the edge by the control, and settles to its
- * size. Closing, every spring runs back as one: the shape shrinks into the control, box to box.
- * A close that is interrupted carries on from where it is, at the speed it has. It takes no light
- * from a press (GLOW is not used here). Used by GlassPopup with `opening: 'grow'`
- * (`glass-popup.tsx`). The opening is a native context menu's, measured frame by frame on a
- * screen recording (the box of the glass, its corners and the size of the content on every frame
- * of five openings) and played over this menu's own time; the springs below are the fits. The
- * growing shape itself, and what lies on it, came with Glass HQ's liquid-glass 0.0.2 (MIT,
- * https://github.com/Glass-HQ/liquid-glass). These values are the look: do not tune them casually.
- */
-export const MENU = {
-  /**
-   * The pace of the opening, a spring's period in seconds (`open`) and its bounce: what lies on
-   * the glass follows it (the label, the content, the frost, the corners). 0.94 settles in about
-   * 0.59 s, as Popover's shape does.
-   */
-  open: 0.94,
-  openBounce: 0.18,
-  /** Closing: one spring for everything. 0.56 settles in about 0.42 s, as Popover's closing does. */
-  close: 0.56,
-  closeBounce: 0.1,
-  /**
-   * The shape, opening, along the way to the menu: the edge that leads (`reach`, a period in
-   * seconds, and how far past the menu it lands, `reachBounce`) and the size (`size`,
-   * `sizeBounce`). The size is there first and the edge lands past its place, so the whole body
-   * is thrown past the menu and comes back.
-   */
-  reach: 0.43,
-  reachBounce: 0.47,
-  size: 0.33,
-  sizeBounce: 0,
-  /** The same across it: slower, and only a little past the menu. */
-  reachAcross: 0.54,
-  reachAcrossBounce: 0.28,
-  sizeAcross: 0.58,
-  sizeAcrossBounce: 0.2,
-  /**
-   * On the way the corners stay round: no tighter than `round` × the shape's shorter side (0.5: a
-   * pill), until the pace is `roundFrom` of the way (0–1), easing to the menu's own corners by `roundUntil`.
-   */
-  round: 0.5,
-  roundFrom: 0.55,
-  roundUntil: 0.85,
-  /** The control's label goes between these two points of the way (0–1), softening by `labelBlur` CSS px. */
-  labelFrom: 0.01,
-  labelTo: 0.12,
-  labelBlur: 3,
-  /** The menu's content shows between these two points, coming out of a blur of `contentBlur` CSS px (0 = none: the cheapest). */
-  contentFrom: 0.3,
-  contentTo: 0.7,
-  /** Closing, the content does not wait for the glass: it is gone this long (seconds) after the close begins. */
-  closeFade: 0.12,
-  contentBlur: 8,
-  /**
-   * The content shows larger than it is by `contentZoom` (0.2: a fifth), from the edge by the
-   * control, and is its own size by the end of the way; it starts to settle `contentZoomFrom` of the way along.
-   */
-  contentZoom: 0.22,
-  contentZoomFrom: 0.45,
-  /** The control's glass (clear, lit) gives way to the card's between these two points. */
-  frostFrom: 0,
-  frostTo: 0.3,
 }
 
 export const lerp =(a: number, b: number, t: number) => a + (b - a) * t
@@ -4871,7 +4618,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node) || HANDED_ON.has(e)) return
+      if (!PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node)) return
       let held: GlassView | null = null
       let heldHost: HTMLElement | null = null
       for (const v of views) {
@@ -4941,7 +4688,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e)) return
+      if (!LIGHT.on || e.button !== 0) return
       beam.x = e.clientX
       beam.y = e.clientY
       beam.over = e.target
@@ -4965,7 +4712,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
+      if (e.button !== 0 || !(e.target instanceof Node)) return
       // A choice pressed inside a surface lights that surface around it.
       const choice = e.target instanceof Element ? e.target.closest<HTMLElement>(CHOICES) : null
       const chosen = choice && !choice.matches('[data-disabled], [aria-disabled="true"]') ? choice : null
@@ -5125,7 +4872,6 @@ function createEngine(): GlassEngine | null {
   }
   glCanvas.addEventListener('webglcontextlost', () => giveUp(undefined))
 
-  for (const parts of announced.splice(0)) prepare(parts, true)
   // (Where nothing compiles beside the page, both programs are made with the engine: the second kind of glass on the site would stop it later.)
   if (!beside) prepare([])
 
@@ -5209,25 +4955,6 @@ let engine: GlassEngine | null | undefined
  * computer, where this takes 0.1 in Chrome and under 1 in Safari.) Null while there is no engine.
  */
 export let canRead: ((canvas: HTMLCanvasElement) => boolean) | null = null
-
-/** Glass that was announced before there was an engine. */
-const announced: (readonly GlassPart[])[] = []
-/**
- * Glass that needs these parts of the shader may come in later on this page (a dialog that opens, a
- * toast): its program is made ready once the page's own glass has been drawn (see `prepare` on
- * GlassEngine). A page without glass of its own makes the engine for it in an idle moment after it
- * has loaded: what arrives then need not wait for one, nor for its program.
- */
-export function announceGlass(...parts: GlassPart[]) {
-  if (engine) return engine.prepare(parts, true)
-  if (engine === null || announced.some((it) => it.join() === parts.join())) return
-  announced.push(parts)
-  if (announced.length > 1) return
-  const make = () => void (announced.length && getGlassEngine())
-  const soon = () => window.setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(make, { timeout: 4000 }) : make()), 1000)
-  if (document.readyState === 'complete') soon()
-  else window.addEventListener('load', soon, { once: true })
-}
 
 /**
  * A glass's canvas. `settle`: it has been drawn on this frame and is not on its canvas yet; calling it puts it there.

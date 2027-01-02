@@ -10,13 +10,9 @@
     try {
         var view=<?php echo is_home() ? wp_json_encode( prism_home_view() ) : "localStorage.getItem('prism-view')"; ?>;
         if(view==='cards' || view==='compact')root.dataset.articleView='cards';
-        var prefs=JSON.parse(localStorage.getItem('prism-reading')) || {};
-        var dark=prefs.follow?matchMedia('(prefers-color-scheme: dark)').matches:localStorage.getItem('prism-night')==='yes';
+        var dark=localStorage.getItem('prism-night')==='yes';
         root.toggleAttribute('data-night',dark);
         root.dataset.theme=dark?'dark':'light';
-        root.toggleAttribute('data-reading-focus',prefs.focus===true);
-        if(prefs.size>=14 && prefs.size<=26)root.style.setProperty('--reading-size',Number(prefs.size)+'px');
-        if(prefs.spacing>=1.4 && prefs.spacing<=2.4)root.style.setProperty('--reading-spacing',Number(prefs.spacing));
     }catch(e){}
 })(document.documentElement);
 </script>

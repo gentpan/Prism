@@ -3,9 +3,9 @@ import {GlassButton} from './glass/glass-button'
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
 import {GlassLayer} from './glass/glass-layer'
-import {prismBlue} from './glass/controls/glass/tokens'
 import {sweepPage} from './glass/glass-sweep'
 
+const prismBlue = getComputedStyle(document.documentElement).getPropertyValue('--blue-fill').trim() || '#0057d7'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
 export async function showSubmitProgress(started){

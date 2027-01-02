@@ -4,7 +4,6 @@
 // answers the keyboard and is used in the same way on either.
 //
 //   <GlassButton surface="frosted">Save</GlassButton>                // this one
-//   <GlassSurfaceProvider surface="frosted">…</GlassSurfaceProvider> // everything inside
 //
 // `hybrid` is what the components are made of when nobody says (DEFAULT_SURFACE). One that is given
 // a `tint`, `blur` or `optics` is `liquid` then: those are that glass's.
@@ -48,7 +47,6 @@
 //   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-import { createContext, useContext, type ReactNode } from 'react'
 
 import { clamp, lerp, type GlassFace, type GlassLens, type Rgb } from './engine'
 
@@ -67,17 +65,8 @@ export type GlassLook = {
 /** What a component that takes a `surface` is made of when nobody says. A bare GlassLayer is `liquid` then. */
 export const DEFAULT_SURFACE: GlassSurface = 'hybrid'
 
-const SurfaceContext = createContext<GlassSurface | null>(null)
-
-/** The glass of every component inside it that does not say its own. */
-export function GlassSurfaceProvider({ surface, children }: { surface: GlassSurface; children?: ReactNode }) {
-  return <SurfaceContext.Provider value={surface}>{children}</SurfaceContext.Provider>
-}
-
-/** A component's surface: its own `surface`, the nearest provider's, or `otherwise`. */
 export function useGlassSurface(own?: GlassSurface, otherwise: GlassSurface = 'liquid'): GlassSurface {
-  const around = useContext(SurfaceContext)
-  return own ?? around ?? otherwise
+  return own ?? otherwise
 }
 
 /** Lengths in CSS px, the rest shares. `lift`, `gain` and `curve` are the face's tone. */
@@ -112,23 +101,6 @@ export function frameOf(dark: boolean, body = 1): NonNullable<GlassLens['frame']
 
 /** `hybrid`, over `frosted`: how much its light follows the pointer, and how much brighter that light is. On a dark page its body stays darker over bright colour, so that white text reads there (4.5:1). */
 export const HYBRID = { follow: 1, shine: 1.5, dark: { gain: 0.62, curve: 0.34 } }
-
-/**
- * What opens over a dark page (a menu, a popover, a toast, a dialog, an accordion) is tinted so that it
- * is the colour of the controls it opens from. It is a flat tint, not a face: this grey at this cover
- * shows a dark page as light as `hybrid`'s dark face does, and a white one dark enough for white text
- * (4.5:1). Beside `liquid` controls, whose dark tint is black, it is black.
- */
-export const PANEL_DARK = {
-  controls: { color: '#333333', rgb: [0.2, 0.2, 0.2] as Rgb, tint: 0.7 },
-  liquid: { color: '#000000', rgb: [0, 0, 0] as Rgb, tint: 0.6 },
-}
-export type GlassPanelDark = (typeof PANEL_DARK)['controls']
-
-/** The dark tint of a surface that opens over the page, by the glass the controls around it are made of. */
-export function usePanelDark(): GlassPanelDark {
-  return useGlassSurface(undefined, DEFAULT_SURFACE) === 'liquid' ? PANEL_DARK.liquid : PANEL_DARK.controls
-}
 
 /** The face of glass this large. `amount`: GlassLook.amount, on `frosted`. `floating`: it stands off the page (a tab bar), and casts the deeper shadow. */
 export function faceOf(surface: Exclude<GlassSurface, 'liquid'> | 'clear', width: number, height: number, dark: boolean, floating = false, amount = 0.5): GlassFace {

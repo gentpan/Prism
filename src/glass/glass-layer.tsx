@@ -18,7 +18,7 @@
 // The gooey droplet (used only by GlassActionButton): the host's direct child marked
 // `data-glass-drop` sits at the end, and the glass separates around it (`apart`) or melts
 // back into one body (`merged`). Switching between the two animates, and the glass swells
-// once as it does under the pointer. With more than one such child (GlassSearch's layers) they
+// once as it does under the pointer. With more than one such child they
 // bud off the body's end as a chain instead, each to the place its own element has (BUD in
 // engine.ts). Each of those elements then carries `--glass-drop-x` (how far its droplet is from
 // that place, px), `--glass-drop-size` (the droplet's size, × its own) and `--glass-drop-out`
@@ -42,7 +42,7 @@
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom, isSame, noting, type Seen } from './dom-snapshot'
 import {
@@ -60,10 +60,7 @@ import {
   smooth,
   stepSpring,
   surfaceColorOf,
-  onGlassTempo,
-  tempoOf,
   type GlassPart,
-  type GlassTempo,
   type GlassView,
   type Rgb,
   type Spring,
@@ -156,7 +153,7 @@ export type GlassOptics = {
 }
 
 export type GlassLayerProps = {
-  /** Which glass (see glass-surface.tsx): `liquid`, `frosted`, `hybrid` or `clear`. Default: the nearest GlassSurfaceProvider's, else `liquid`. Only clear glass has a face of its own, and `tint`, `blur` and `optics` are then the face's own. */
+  /** Which glass (see glass-surface.tsx): `liquid`, `frosted`, `hybrid` or `clear`. Default: `liquid`. Only clear glass has a face of its own, and `tint`, `blur` and `optics` are then the face's own. */
   surface?: GlassSurface | 'clear'
   /** With the `frosted` and `clear` surfaces: how much of the material, its colour, and whether it answers what is behind it. */
   look?: GlassLook
@@ -220,7 +217,7 @@ export type GlassLayerProps = {
   pull?: boolean
   /**
    * Shade the glass as if it were this tall, in px (default: its own height). Glass that grows
-   * (GlassSearch's field opening into its results) keeps the rim, the bend and the shadow of the
+   * keeps the rim, the bend and the shadow of the
    * height it has at rest.
    */
   restHeight?: number
@@ -235,14 +232,6 @@ const HOVER_GROW = 0.08
 const MAX_GROW_PX = 6
 /** Gap between the separated droplet and the body, as a share of the height. */
 const DROPLET_GAP = 0.25
-const lightOf = new WeakMap<Element, () => void>()
-/**
- * Lights the glass layer of this host once, at its centre, with no press behind it: for glass
- * that has landed by itself (an item that has opened). A button takes the light of a press, a
- * surface the soft light of a choice (the engine's rule, above GLOW). Nothing where there is no glass.
- */
-export const lightGlass = (host: Element) => lightOf.get(host)?.()
-
 const stretchOf = new WeakMap<Element, (sx: number, sy: number, most: number) => void>()
 /**
  * Tells the glass of `host` that its owner has stretched it (a CSS `scale` of `sx` by `sy`, as
@@ -293,7 +282,7 @@ let movedAt = 0
  * Asks for a picture of the page once things have come to rest (SETTLE): `take` runs when no
  * glass with room in its picture still moves and no other glass has just taken its own. `hold`
  * is given the timer each time one is set, and 0 once `take` has run: clear it to call the
- * picture off. (GlassPopup's surfaces ask through it too: one queue for the page.)
+ * picture off.
  */
 export function whenSettled(hold: (timer: number) => void, take: () => void) {
   const settle = () => {
@@ -387,14 +376,9 @@ function sameLook(a: ReactNode, b: ReactNode): boolean {
  * something else, plain text comes in letter by letter, each letter out of a blur and the dark,
  * and anything else (an icon) rises in as one piece out of a soft blur. Nothing plays for what
  * was there from the start, and until the first change the children are rendered as they are.
- * GlassButton and GlassButtonGroupItem wrap their label and their icon in it; use it for a label
+ * GlassButton wraps its label and icon in it; use it for a label
  * of your own that changes inside glass.
  */
-/** A component's tempo, as React state: its own `tempo`, else the page's (setGlassTempo), kept up to date. */
-export function useGlassTempo(own?: GlassTempo): GlassTempo {
-  return useSyncExternalStore(onGlassTempo, () => tempoOf(own), () => own ?? 'default')
-}
-
 export function GlassSwap({ children }: { children?: ReactNode }) {
   const [shown, setShown] = useState({ look: children, turn: 0 })
   // Several things side by side (an icon and a word) each change by themselves, and stay the host's own children: its gap still lies between them.
@@ -423,119 +407,6 @@ export function GlassSwap({ children }: { children?: ReactNode }) {
       {children}
     </span>
   )
-}
-
-/**
- * How a button changes between its icon and its word (GlassReveal): 320 ms that begin as gently
- * as they end, as the buttons of a notification centre do. (An ease-out of the same length is
- * four fifths over in its first 120 ms, and reads as a snap.) Put it on whatever else of the
- * button changes with it: its padding.
- */
-export const GLASS_REVEAL = 'duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion-reduce:transition-none'
-
-/**
- * An icon that opens into its word, and back: the other way something changes inside a glass
- * button (GlassSwap is the first). The button grows or shrinks to what it shows (the word is
- * measured) and its far edge cuts the word; nothing slides.
- * - `keep`: the icon stays where it is and the word comes in beside it, out of nothing.
- *   `--glass-open: 1` on anything around it keeps the word shown whatever `shown` says: set it
- *   from a breakpoint, and a button has its word where there is room and shows it when asked
- *   where there is not.
- * - Otherwise the word takes the icon's place: the two lie one over the other at the button's
- *   leading edge and fade through each other, as the buttons of a notification centre do.
- * Hand it `shown` from something a GlassSwap around it does not read (state of its own, a
- * context): a GlassSwap builds what it holds anew when that is given something else, and a face
- * built anew has nothing to change from.
- */
-export function GlassReveal({ word, shown, keep = false, children }: { word: ReactNode; shown: boolean; keep?: boolean; children?: ReactNode }) {
-  const text = useRef<HTMLSpanElement>(null)
-  const mark = useRef<HTMLSpanElement>(null)
-  const [wide, setWide] = useState<{ word: number; icon: number }>()
-  useLayoutEffect(() => {
-    const a = text.current
-    const b = mark.current
-    if (!a) return
-    // (The style's width, not the box on screen: a pressed button is scaled.)
-    const measure = () => {
-      const word = parseFloat(getComputedStyle(a).width)
-      const icon = b ? parseFloat(getComputedStyle(b).width) : 0
-      if (word > 0 && (icon > 0 || !b)) setWide((was) => (was && was.word === word && was.icon === icon ? was : { word, icon }))
-    }
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(a)
-    if (b) watch.observe(b)
-    return () => watch.disconnect()
-  }, [keep])
-  if (keep) {
-    // How open it is: 1 when shown, or when the page says so (`--glass-open`).
-    const open = `max(var(--glass-open, 0), ${shown ? 1 : 0})`
-    return (
-      <span className="inline-flex items-center">
-        {children}
-        {/* (Until the word is measured it is as wide as it is, or not there: right from the first paint.) */}
-        {/* (`interpolate-size: numeric-only`: once measured, the width goes from `auto` to a number. On a page that sets `interpolate-size: allow-keywords` that is a transition, from the whole word to none: a closed button opened and shut by itself as the page loaded.) */}
-        <span
-          aria-hidden={!shown}
-          className={`block overflow-hidden [interpolate-size:numeric-only] transition-[width,opacity] ${GLASS_REVEAL}`}
-          style={wide ? { width: `calc(${wide.word}px * ${open})`, opacity: open } : { maxWidth: `calc(999px * ${open})`, opacity: open }}
-        >
-          {/* (The space between the icon and the word is the word's own, so it opens with it: `--glass-gap`, else half an em.) */}
-          <span ref={text} className="block w-max ps-[var(--glass-gap,0.5em)] whitespace-nowrap">
-            {word}
-          </span>
-        </span>
-      </span>
-    )
-  }
-  // (Until it is measured, a word that is not shown takes no room: the button is its icon's size from the first paint.)
-  const unseen = wide || shown ? '' : 'w-0'
-  const fade = `col-start-1 row-start-1 transition-opacity ${GLASS_REVEAL}`
-  return (
-    <span className={`relative grid items-center overflow-hidden [interpolate-size:numeric-only] transition-[width] ${GLASS_REVEAL}`} style={{ width: wide && (shown ? wide.word : wide.icon) }}>
-      <span aria-hidden={!shown} className={`block ${fade} ${unseen}`} style={{ opacity: shown ? 1 : 0 }}>
-        <span ref={text} className="block w-max whitespace-nowrap">
-          {word}
-        </span>
-      </span>
-      <span ref={mark} aria-hidden={shown} className={`flex w-max items-center justify-self-start ${fade}`} style={{ opacity: shown ? 0 : 1 }}>
-        {children}
-      </span>
-    </span>
-  )
-}
-
-/** The roots whose glass is being followed. */
-const followed = new WeakSet<Element>()
-/**
- * Glass that CSS moves (a button that grows pushes the ones beside it) is told nothing: for as
- * long as anything under `root` moves, every glass host in it is measured at the start of the
- * engine's frame, before the glass draws, and one that changed is told (`glass-measure`), so it
- * is drawn where it is on that same frame. A quarter of a second after the last of them came to
- * rest, the measuring stops. Call it when the move begins.
- */
-export function followGlass(root: Element) {
-  const engine = getGlassEngine()
-  if (!engine || followed.has(root)) return
-  followed.add(root)
-  const placed = new Map<Element, string>()
-  let still = 0
-  engine.drive((dt) => {
-    let moved = false
-    const hosts = root.querySelectorAll('[data-glass-host]')
-    for (const el of root.matches('[data-glass-host]') ? [root, ...hosts] : hosts) {
-      const box = el.getBoundingClientRect()
-      const at = `${box.left.toFixed(2)}|${box.top.toFixed(2)}|${box.width.toFixed(2)}|${box.height.toFixed(2)}`
-      if (at === placed.get(el)) continue
-      placed.set(el, at)
-      el.dispatchEvent(new Event('glass-measure'))
-      moved = true
-    }
-    still = moved ? 0 : still + dt
-    if (still < 0.25 && root.isConnected) return true
-    followed.delete(root)
-    return false
-  })
 }
 
 /** Injects GLASS_CSS once (React 19 hoists and dedupes `<style href precedence>`). */
@@ -1424,11 +1295,6 @@ export function GlassLayer({
       engine.light(view)
       dirty()
     }
-    // (See `lightGlass`.)
-    lightOf.set(host, () => {
-      engine.light(view)
-      dirty()
-    })
     // (See `stretchGlass`.)
     stretchOf.set(host, (sx, sy, most) => {
       if (stretchRoom !== most) view.dirty = true
@@ -1437,10 +1303,6 @@ export function GlassLayer({
       view.repaint = true
       engine.wake()
     })
-    const unlit = () => {
-      lightOf.delete(host)
-      stretchOf.delete(host)
-    }
     const onDown = () => {
       if (!swell || isDisabled()) return
       pressed = true
@@ -1558,7 +1420,7 @@ export function GlassLayer({
       pokeRef.current = null
       pulseRef.current = null
       nodRef.current = null
-      unlit()
+      stretchOf.delete(host)
     }
   }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, flash, pull])
 

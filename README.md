@@ -2,7 +2,7 @@
 
 Prism 是[西风](https://xifeng.net/about/)为中文个人博客设计的 WordPress 经典主题。你可以在同一个站点写长文、发照片、记录日常，也可以通过友链订阅读到其他博主的近况。
 
-**0.1.0** · WordPress 6.5+ · PHP 8.0+ · [GPL-2.0-or-later](LICENSE)
+**0.1.3** · WordPress 6.5+ · PHP 8.0+ · [GPL-2.0-or-later](LICENSE)
 
 [在线预览](https://xifeng.net/) · [下载 prism.zip](https://github.com/gentpan/Prism/releases/latest/download/prism.zip) · [版本记录](https://github.com/gentpan/Prism/releases) · [使用手册](docs/guide.md) · [反馈问题](https://github.com/gentpan/Prism/issues)
 
@@ -14,7 +14,7 @@ Prism 是[西风](https://xifeng.net/about/)为中文个人博客设计的 WordP
 
 - **[首页](https://xifeng.net/)** 顶部展示最新说说、社交链接和近 30 天的创作日历。绿色深浅表示每天的发布量，下方分别统计文章、说说和评论数。
 - **首页布局**有四种。列表和卡片只展示文章，瀑布流和社交流可将文章、说说和 X 动态按发布时间混排。
-- **[文章阅读](https://xifeng.net/2026/10/netfish-bbs/)** 支持调整字号和行距、切换明暗模式、开启专注阅读。文末在同一张卡片中列出上一篇和下一篇的标题，下方每次最多推荐三篇相关文章，手机上可左右滑动。
+- **[文章阅读](https://xifeng.net/2026/10/netfish-bbs/)** 根据屏幕宽度自动调整字号，沿用全站明暗模式。文末在同一张卡片中列出上一篇和下一篇的标题，下方每次最多推荐三篇相关文章，手机上可左右滑动。
 - **导航与搜索**支持站内无刷新跳转、搜索和随机阅读。桌面导航位于顶部，手机导航固定在底部。
 
 ### 说说与交流
@@ -25,6 +25,8 @@ Prism 是[西风](https://xifeng.net/about/)为中文个人博客设计的 WordP
 - **[友链订阅](https://xifeng.net/feeds/)** 自动汇集友站近 30 天的更新，也可用 RSS 区块指定来源。文章按更新时间倒序排列，每个来源最多展示两篇。
 
 ### 存档与站点管理
+
+- **[登录页面与通行密钥](docs/guide.md#登录页面与通行密钥)** 默认使用深海，也可选择流光或雪峰。支持从媒体库上传或选择自定义登录背景。在个人资料中添加通行密钥后可免输密码登录。密码登录和找回密码继续可用。
 
 - **[文章存档](https://xifeng.net/archives/)** 按月列出所有年份的文章。绿色热力图默认显示近 365 天，右上角可选择年份。切换时只更新热力图和发文统计，页面地址、阅读位置和文章列表保持不变。
 - **分类与标签**在存档页直接展开。分类卡片展示封面、图标、简介和文章数，标签按文章数量排序，名称前有蓝色 `#`，后面标注篇数。
@@ -39,7 +41,7 @@ Prism 是[西风](https://xifeng.net/about/)为中文个人博客设计的 WordP
 3. 在「设置 → 阅读」选择显示最新文章，再到「主题设置 → 内容布局」设置 Logo 和首页布局。
 4. 按需新建页面，选择「说说」「文章归档」「友情链接」「订阅」等模板，再到「外观 → 菜单」将页面加入主导航。
 
-> 本次版本号重置为 0.1.0。已安装此前发布的 0.1.0、0.1.1 或 0.1.2 的站点，请手动上传新版 `prism.zip` 并选择替换当前主题。请先备份对主题文件所做的修改。
+已有站点可在「主题设置 → 版本更新」检查并安装 0.1.3。升级前请备份对主题文件所做的修改。
 
 ## 版本检查与自动更新
 
@@ -67,7 +69,7 @@ npm run package
 ```
 
 - `npm run build` 只编译开发资源。`npm run package` 重新编译并生成安装包，检查版本号和文件数量。
-- 安装包包含 22 个文件。评论区和页脚通过 [FlagCDN](https://flagcdn.io/css/flag-icons.min.css) 按需加载国旗，分别采用正方形和 4∶3 比例。站点如使用内容安全策略，请在 `style-src` 和 `img-src` 中允许 `https://flagcdn.io`。第三方服务不可用时仍显示地区文字。
+- 安装包包含 29 个文件。评论区和页脚通过 [FlagCDN](https://flagcdn.io/css/flag-icons.min.css) 按需加载国旗，分别采用正方形和 4∶3 比例。站点如使用内容安全策略，请在 `style-src` 和 `img-src` 中允许 `https://flagcdn.io`。第三方服务不可用时仍显示地区文字。
 - 文章代码使用随包提供的 OpenMono 字体，按实际用到的字重和样式加载。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
 - 升级保留页面已有的模板标识。直接引用主题内部 SVG 或 PHP 文件的自定义代码需要改用主题函数或 WordPress 模板接口。启用内容安全策略的站点需要允许 `img-src` 加载 `data:` 图标。
 - `src/` 存放前端源码，`assets/` 包含编译产物和静态资源，`inc/` 实现主题功能，`page-templates/` 存放页面模板。
@@ -76,4 +78,4 @@ npm run package
 
 ## 许可
 
-Prism 主题代码采用 [GPL-2.0-or-later](LICENSE)。随附的图标、字体和组件保留各自的[许可与署名](assets/licenses/)，其中包含 [Liquid Glass UI](https://github.com/gentpan/liquidglass) 和 西风自己画的图标。图标用于主题界面，请遵循其各自的分发条款。
+Prism 主题代码采用 [GPL-2.0-or-later](LICENSE)。随附的图标、字体和组件保留各自的[许可与署名](assets/licenses/)，其中包含 [lbuchs/WebAuthn 2.2.0](https://github.com/lbuchs/WebAuthn/tree/20adb4a240c3997bd8cac7dc4dde38ab0bea0ed1)、[Liquid Glass UI](https://github.com/gentpan/liquidglass) 和 西风自己画的图标。图标用于主题界面，请遵循其各自的分发条款。

@@ -190,6 +190,7 @@ function NoteActions({site,card,keywords}){
                                     {row.url?<a className="url" href={row.url} rel="ugc nofollow">{row.name}</a>:row.name}
                                     {row.badges?.map(badge=><span className="comment-badge-slot" key={badge.type}><CommentBadge {...badge}/></span>)}
                                 </strong>
+                                <span className="comment-time"><CommentTime date={row.date} dateTime={row.datetime}/></span>
                             </div>
                             {row.source && (row.source.browser || row.source.system || row.source.region || row.source.lookup) &&
                                 <span className="comment-source">
@@ -199,7 +200,6 @@ function NoteActions({site,card,keywords}){
                                     {(row.source.lookup || row.source.region) && <CommentRegion url={row.source.lookup} region={row.source.region} flag={row.source.flag} detail={row.source.detail}/>}
                                 </span>}
                         </header>
-                        <span className="comment-time"><CommentTime date={row.date} dateTime={row.datetime}/></span>
                         {row.edit && <span className="comment-actions prism-ui"><RecentEdit id={row.id} edit={row.edit} onSaved={({text})=>
                             setDiscussion(prev=>({...prev,rows:prev.rows.map(r=>r.id===row.id?{...r,text}:r)}))}/></span>}
                         <div className="comment-content">

@@ -33,8 +33,7 @@
 // The value, the keys and ARIA are UI SDK's Slider: a native range input, unseen over the whole
 // track, takes the focus, and a phone's screen reader moves it with its own gestures. The drag,
 // the hold and everything that moves are ours. The value says where the slide was sent (a step, the
-// end, back to the start), not every pixel of the way; how far along the thumb is on this frame, in
-// per cent, is on the root as `data-glass-value` (`pullPage` of glass-sweep reads it).
+// end, back to the start).
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -273,7 +272,7 @@ export function GlassSlideToConfirm({
   // Only the instruction shimmers: not an error, nor the label of a disabled slide.
   const shimmers = shimmer && !failed && !disabled
   // What the gesture reads: always the latest props, without rebuilding the glass.
-  // The glass the thumb rests as: under `<GlassSurfaceProvider surface="liquid">` it is the white one.
+  // The glass the thumb rests as: on liquid glass it is the white one.
   const rests = useGlassSurface(undefined, DEFAULT_SURFACE)
   const live = useRef({ run, threshold, allowFlick, hint, disabled, state, fill, mirror, shimmers, rests })
   live.current = { run, threshold, allowFlick, hint, disabled, state, fill, mirror, shimmers, rests }
@@ -347,7 +346,6 @@ export function GlassSlideToConfirm({
     let keyValue = 0
     let nudged = false
     let lensOn = false
-    let valueNow = ''
     const x: Spring = { x: 0, v: 0 }
     // The fill's tail: it trails the thumb both ways. Ahead of it the thumb pulls a thinning
     // bridge; on the way back the tail is absorbed after the thumb has passed.
@@ -651,8 +649,6 @@ export function GlassSlideToConfirm({
           check.style.filter = leave ? `blur(${+(SWAP_BLUR * (1 - v)).toFixed(2)}px)` : ''
         }
       }
-      const now = String(Math.round(p * 100))
-      if (now !== valueNow) root.setAttribute('data-glass-value', (valueNow = now))
     }
 
     const stopLens = () => {
@@ -1149,7 +1145,6 @@ export function GlassSlideToConfirm({
       format={statusText ? () => statusText : undefined}
       aria-busy={state === 'pending'}
       data-glass-host=""
-      data-glass-value="0"
       data-state={state}
       className={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 select-none not-data-[touched]:has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--blue-fill)] data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
     >

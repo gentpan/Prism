@@ -84,6 +84,8 @@ add_action( 'admin_enqueue_scripts', static function ( $hook ) {
     ], true ) ) prism_admin_assets();
 }, 30 );
 
+const PRISM_FRONT_SCRIPT = PRISM_PACKED ? 'assets/prism.min.js' : 'assets/js/prism.js';
+
 add_action( 'wp_enqueue_scripts', function () {
     // The same document can open comments or show a new visitor after a PJAX visit.
     wp_enqueue_style( 'prism-flags', 'https://flagcdn.io/css/flag-icons.min.css', [], null );
@@ -95,17 +97,15 @@ add_action( 'wp_enqueue_scripts', function () {
         wp_enqueue_style( 'prism-toast', get_theme_file_uri( 'assets/css/original-toast.css' ), [], filemtime( get_theme_file_path( 'assets/css/original-toast.css' ) ) );
         wp_enqueue_style( 'prism', get_stylesheet_uri(), [ 'prism-glass', 'prism-toast' ], filemtime( get_stylesheet_directory() . '/style.css' ) );
     }
-    $script = PRISM_PACKED ? 'assets/prism.min.js' : 'assets/js/prism.js';
-    wp_enqueue_script( 'prism', get_theme_file_uri( $script ), [], filemtime( get_theme_file_path( $script ) ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+    wp_enqueue_script( 'prism', get_theme_file_uri( PRISM_FRONT_SCRIPT ), [], filemtime( get_theme_file_path( PRISM_FRONT_SCRIPT ) ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
     if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
         wp_enqueue_script( 'comment-reply' );
     }
 } );
 
 add_filter( 'wp_preload_resources', function ( $resources ) {
-    $script = PRISM_PACKED ? 'assets/prism.min.js' : 'assets/js/prism.js';
     $resources[] = [
-        'href' => add_query_arg( 'ver', filemtime( get_theme_file_path( $script ) ), get_theme_file_uri( $script ) ),
+        'href' => add_query_arg( 'ver', filemtime( get_theme_file_path( PRISM_FRONT_SCRIPT ) ), get_theme_file_uri( PRISM_FRONT_SCRIPT ) ),
         'as'   => 'script',
     ];
     return $resources;

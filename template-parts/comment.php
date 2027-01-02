@@ -29,6 +29,11 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
                         <span class="comment-badge-slot"><span class="comment-badge is-<?php echo esc_attr( $badge['type'] ); ?>" role="img" aria-label="<?php echo esc_attr( $badge['label'] ); ?>" title="<?php echo esc_attr( $badge['title'] ); ?>"></span></span>
                     <?php endforeach; ?>
                 </strong>
+                <span class="comment-time">
+                    <a href="<?php echo esc_url( get_comment_link( $prism_item ) ); ?>" title="<?php echo esc_attr( get_comment_date( 'Y-m-d H:i', $prism_item ) ); ?>">
+                        <time datetime="<?php echo esc_attr( gmdate( 'c', $prism_timestamp ) ); ?>"><?php echo esc_html( prism_comment_age( $prism_timestamp ) ); ?></time>
+                    </a>
+                </span>
                 <?php foreach ( $prism_details as $prism_label => $prism_value ) :
                     if ( ! is_scalar( $prism_value ) || '' === trim( (string) $prism_value ) ) continue;
                     ?>
@@ -61,11 +66,6 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
                 </span>
             <?php endif; ?>
         </header>
-        <span class="comment-time">
-            <a href="<?php echo esc_url( get_comment_link( $prism_item ) ); ?>" title="<?php echo esc_attr( get_comment_date( 'Y-m-d H:i', $prism_item ) ); ?>">
-                <time datetime="<?php echo esc_attr( gmdate( 'c', $prism_timestamp ) ); ?>"><?php echo esc_html( prism_comment_age( $prism_timestamp ) ); ?></time>
-            </a>
-        </span>
         <div class="comment-content">
             <?php if ( '0' === $prism_item->comment_approved ) : ?><p class="awaiting">你的评论正在等待审核。</p><?php endif; ?>
             <?php if ( $prism_parent && '1' === $prism_parent->comment_approved && $prism_parent->comment_post_ID === $prism_item->comment_post_ID ) : ?>

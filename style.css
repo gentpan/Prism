@@ -1,6 +1,6 @@
 /*
 Theme Name: Prism · 棱镜
-Version: 0.1.0
+Version: 0.1.3
 Author: 西风
 Author URI: https://xifeng.net/
 Update URI: https://github.com/gentpan/Prism
@@ -11,7 +11,7 @@ Text Domain: prism
 License: GPL-2.0-or-later
 */
 
-:root{--page-bg:#f7f7f7;--paper:#fff;--ink:#131315;--soft:#66666b;--line:#e7e7e9;--blue-fill:#0057d7;--blue:var(--blue-fill);--wash:#f6f6f7;--frame:900px;--gutter:clamp(14px,3.8vw,36px);--tab-bar-accent:#fff;--focus:var(--blue);accent-color:var(--blue);--lift:16px}
+:root{--page-bg:#f7f7f7;--paper:#fff;--ink:#131315;--soft:#66666b;--line:#e7e7e9;--blue-fill:#0057d7;--blue:var(--blue-fill);--wash:#f6f6f7;--frame:900px;--gutter:clamp(14px,3.8vw,36px);--tab-bar-accent:#fff;--focus:var(--blue);accent-color:var(--blue);--lift:16px;--content-gap:clamp(16px,2vw,24px)}
 :root[data-night]{color-scheme:dark;--page-bg:#101011;--paper:#101011;--ink:#fff;--soft:#b8b8bc;--line:#343436;--wash:#1d1d1f}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:calc(98px + var(--wp-admin--admin-bar--height,0px))}
@@ -25,7 +25,6 @@ button{cursor:pointer}
 img{height:auto;max-width:100%;display:block}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .skip:not(:focus),.screen-reader-text{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
-:root{--content-gap:clamp(16px,2vw,24px)}
 main.frame{padding-block:var(--content-gap)}
 .frame{width:min(var(--frame),100% - var(--gutter)*2);margin-inline:auto}
 #prism-page,#prism-content{display:contents}
@@ -60,7 +59,7 @@ main.frame{padding-block:var(--content-gap)}
 .primary{position:relative;z-index:20;height:var(--bar-height);width:max-content;max-width:510px;margin-inline:auto}
 .primary:not(:has([data-glass-nav])){background:var(--paper);padding:0 20px;border-radius:999px;box-shadow:0 5px 22px #0002}
 .primary>div{min-width:0}
-.primary [data-glass-nav]{isolation:isolate;--glass-tint:var(--paper)}
+.primary [data-glass-nav]{height:var(--bar-height);isolation:isolate;--glass-tint:var(--paper)}
 /* Approximate each lens until the first frame is drawn, including without WebGL. */
 .primary [data-glass-nav]:not([data-glass-ready]),
 .actions .tool:not([aria-expanded=true],[data-glass-ready]),
@@ -75,7 +74,7 @@ main.frame{padding-block:var(--content-gap)}
 .primary [data-glass-nav] :is(a,button):focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 .actions{gap:11px;justify-self:end;grid-column:-2;--glass-tint:var(--paper)}
 @layer base{
- .prism-ui button,[data-glass-popup]{margin:0;padding:0;border:0 solid transparent;background:none;color:inherit;appearance:none;line-height:1.4}
+ .prism-ui button{margin:0;padding:0;border:0 solid transparent;background:none;color:inherit;appearance:none;line-height:1.4}
  .prism-ui svg{display:block}
 }
 .prism-ui .tool{width:48px;height:48px;padding-inline:0;aspect-ratio:1;flex:none}
@@ -183,10 +182,6 @@ textarea{border-radius:20px}
 .meta span+time:before{content:"/";margin-right:12px;opacity:.5}
 .feed-head{justify-content:space-between;gap:12px;margin-bottom:16px}
 .feed-head>:first-child{margin:0 auto 0 0}
-[data-glass-popup] [role=option]{line-height:1.4;overflow-wrap:anywhere;min-height:40px;height:auto;padding-block:6px}
-@media(max-width:355px){
- [data-glass-popup] [role=option]{padding-inline:8px;font-size:13px}
-}
 @media(max-width:355px){
  .feed-head .view [role=radio]{padding-inline:8px}
 }
@@ -474,37 +469,6 @@ textarea{border-radius:20px}
  .post-related a:focus-visible{outline-offset:-3px}
 }
 
-/* Keep the reading controls available when focus mode hides navigation. */
-[data-reading-focus] .single-post .primary{visibility:hidden}
-[data-reading-focus] .single-post .reader .prose{max-width:700px}
-[data-reading-focus] .single-post article>.meta{visibility:hidden}
-[data-reading-focus] .single-post .post-terms>:not(.credit-author),
-[data-reading-focus] .single-post .credit-author::after{display:none}
-.actions .tool.reading-trigger{padding:0;font-size:17px;line-height:1;font-weight:600;letter-spacing:-.04em}
-.actions .reading-trigger[aria-expanded=true]{color:var(--blue)}
-@media(max-width:920px){
- .site-header:has([data-glass-nav]) .bar .actions:has(.reading-trigger){display:flex;position:absolute;right:0}
- .bar:has(.reading-trigger) .brand{max-width:calc(100% - 110px)}
-}
-.prism-ui.reading-panel{width:min(336px,100vw - 28px);padding:20px 22px;color:var(--ink);line-height:1.4;--glass-tint:var(--paper);margin:0;isolation:isolate;overflow:visible;border:1px solid var(--line);background:var(--paper);box-shadow:0 10px 32px #0002}
-.prism-ui.reading-panel:popover-open{display:flex;flex-direction:column;gap:16px}
-@supports(corner-shape:squircle){.prism-ui.reading-panel{border-radius:32px;corner-shape:squircle}}
-.reading-head{display:flex;align-items:center;gap:14px}
-.reading-head h2{padding:0;margin:0 auto 0 0;font-size:18px;line-height:1.4}
-.reading-head .reading-close{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;background:color-mix(in srgb,currentColor 8%,transparent)}
-.reading-head .reading-reset{font-size:13px;color:var(--blue);cursor:pointer;font-weight:550;padding-block:6px}
-.reading-panel [data-slot=field]{gap:5px}
-.reading-panel [data-slot=field]>div:first-child{padding:0;font-size:14px}
-.reading-panel [data-slot=field]>div:first-child>span{color:var(--soft);font-variant-numeric:tabular-nums}
-.reading-font .t-reel:after{content:' px';padding-left:2px}
-.reading-panel input[type=range]{padding:0;border:none;background:none}
-.reading-options{display:grid;gap:16px;padding-top:17px;border-top:1px solid var(--line);padding-bottom:3px}
-.reading-options>div{justify-content:space-between}
-.reading-options label span{font-size:15px}
-.reading-options [role=switch]{border:0;background:none;padding:0}
-@media(max-width:420px){
- .prism-ui.reading-panel{padding:18px}
-}
 input,textarea{max-width:100%;background:var(--wash);padding:10px 15px;border:1px solid var(--line)}
 .submit,#lookup form button{padding:10px 20px;white-space:nowrap;border:none;cursor:pointer;background:var(--blue-fill);color:#fff}
 
@@ -560,7 +524,7 @@ main.reader>article:last-child>.article-body>.prose:last-child,main.reader>artic
 .single-post .reader :is(article,.article-body).post-panel{position:relative;padding-inline:var(--text-inset)}
 .single-post .reader .prose{
  margin:clamp(24px,3vw,38px) auto 32px;max-width:none;text-wrap:pretty;
- font-size:var(--reading-size,18px);line-height:var(--reading-spacing,1.85);
+ font-size:18px;line-height:1.85;
  font-weight:400;letter-spacing:.01em;color:#252527
 }
 [data-night] .single-post .reader .prose{color:#e4e4e6}
@@ -895,7 +859,7 @@ body:not(.single-post) .prose :is(a:not(.wp-element-button):hover,.wp-block-file
  .post-byline{min-height:32px;padding-inline:14px;column-gap:8px}
  .post-byline>a+span::before{margin-right:2px}
  .single-post .reader{--text-inset:clamp(14px,4.6vw,22px)}
- .single-post .reader .prose{font-size:var(--reading-size,17px)}
+ .single-post .reader .prose{font-size:17px}
  .single-post .prose h2{font-size:1.18em;margin-block-start:1.5em}
  .single-post .prose .wp-block-file{padding:12px}
 }
@@ -1118,12 +1082,12 @@ html:has(.comment-dialog[open]){overflow:hidden}
 .discussion>.discussion-item{scroll-margin-top:14px}
 .discussion>.discussion-item+.discussion-item{margin-top:var(--pad);padding-top:var(--pad);border-top:1px solid var(--line)}
 .discussion .comment-body{
- display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"author actions stamp" "text text text";
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"author actions" "text text";
  column-gap:10px;align-items:center;scroll-margin-top:16px;min-width:0
 }
 .comment-author{grid-area:author;display:flex;align-items:center;gap:var(--space);min-width:0;line-height:1.35}
 .comment-portrait{position:relative;display:grid;place-items:center;flex:none;width:var(--portrait);height:var(--portrait);background:linear-gradient(155deg,var(--card),var(--panel));border:1px solid var(--line);font-weight:600;color:var(--soft)}
-.comment-info{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0}
+.comment-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .comment-info>*{display:inline-flex;align-items:center;max-width:100%;min-width:0;font-size:12px;color:var(--soft)}
 .comment-info strong{gap:4px;font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .comment-info .comment-detail{padding:5px 10px;gap:6px;font-weight:500;background:var(--chip);border:1px solid transparent}
@@ -1136,9 +1100,8 @@ html:has(.comment-dialog[open]){overflow:hidden}
 .comment-badge.is-friend::before{content:"";width:13px;height:13px;background:currentColor;mask:url(assets/icons/solid/links.svg) center/contain no-repeat;transform:rotate(-40deg)}
 .identity-role .comment-badge.is-admin{width:16px;height:16px;background:#fff;color:var(--blue)}
 .comment-info strong a.url{min-width:0;color:inherit}
-.comment-body>.comment-time{grid-area:stamp;justify-self:end;color:var(--soft);font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
-.comment-body>.comment-time :is(a,button){display:inline-flex;align-items:center;min-height:26px;margin:-3px -9px;padding:3px 9px}
-.comment-time :is(a,button){color:inherit;white-space:nowrap}
+.comment-info .comment-time{flex:none;font-weight:400;font-variant-numeric:tabular-nums}
+.comment-time :is(a,button){display:inline-flex;align-items:center;min-height:26px;margin:-3px -9px;padding:3px 9px;color:inherit;white-space:nowrap}
 .comment-source{
  display:inline-flex;flex-wrap:wrap;align-items:center;vertical-align:middle;gap:6px;color:var(--soft);font-size:12px;font-weight:500;min-width:0
 }
@@ -1147,7 +1110,7 @@ html:has(.comment-dialog[open]){overflow:hidden}
  .comment-author .comment-source{margin-left:calc(6px - var(--space))}
 }
 .comment-source:empty,.comment-source:has(>[data-comment-region]:only-child):not(:has(.comment-region:not(:empty))),.comment-source .comment-region:empty{display:none}
-.comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-body>.comment-time{
+.comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-info .comment-time{
  display:inline-flex;align-items:center;max-width:100%;min-height:28px;gap:5px;line-height:1.35;padding:3px 9px;
  border:1px solid var(--line);background:color-mix(in srgb,var(--chip,var(--wash)) 70%,transparent)
 }
@@ -1174,10 +1137,10 @@ html:not([data-night]) .comment-devices [data-device=macos]:before{filter:bright
 .comment-region .fi{font-size:16px;flex:none}
 .comment-devices [data-device]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 @supports(corner-shape:superellipse(1.15)){
- .comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-body>.comment-time{border-radius:999px;corner-shape:superellipse(1.15)}
+ .comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-info .comment-time{border-radius:999px;corner-shape:superellipse(1.15)}
 }
 @supports not (corner-shape:superellipse(1.15)){
- .comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-body>.comment-time{
+ .comment-source :is(.comment-devices,.comment-region),.comment-info strong,.comment-info .comment-time{
   background:none;border-image:url(assets/images/comment-client/capsule.svg) 0 14 fill / 0 14px stretch
  }
 }
@@ -1206,17 +1169,14 @@ html:not([data-night]) .comment-devices [data-device=macos]:before{filter:bright
 
 /* Each article owns its actions. A hovered descendant never reveals parent actions. */
 @media(hover:hover) and (pointer:fine){
- .discussion .comment-body{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"author actions" "text text"}
- .comment-body>.comment-time{grid-area:actions}
  .comment-actions{opacity:0;pointer-events:none}
  .comment-actions :is(button,a){width:32px;height:32px}
  .comment-actions button svg,.comment-actions a::before{width:16px;height:16px}
- .comment-body:hover:not(:has(>.comment-time:focus-within))>.comment-actions{opacity:1;pointer-events:auto}
- .comment-body:is(:hover,:has(>.comment-actions:focus-within)):has(>.comment-actions :is(button,a))>.comment-time:not(:focus-within){opacity:0;pointer-events:none}
+ .comment-body:hover>.comment-actions{opacity:1;pointer-events:auto}
  .comment-actions:focus-within{opacity:1;pointer-events:auto;transition:none}
 }
 @media(prefers-reduced-motion:no-preference){
- .comment-actions,.comment-body>.comment-time{transition:opacity .14s}
+ .comment-actions{transition:opacity .14s}
 }
 /* Inset: all replies share one quiet surface, even at the maximum depth. */
 #comments .discussion>.discussion-item>.children{
@@ -1231,19 +1191,17 @@ html:not([data-night]) .comment-devices [data-device=macos]:before{filter:bright
  .comment-info .comment-detail{border-radius:16px;corner-shape:squircle}
 }
 @media(max-width:650px){
- #comments :is(.comment-reply-title,.discussion-heading){font-size:21px}
- #comments :is(.comment-reply-title,.discussion-heading){margin-bottom:18px}
+ #comments :is(.comment-reply-title,.discussion-heading){font-size:21px;margin-bottom:18px}
  .discussion-head,.related-head{padding-bottom:10px;margin-bottom:16px}
  .discussion-head .discussion-write{padding-inline:14px;gap:6px}
  .discussion{--portrait:34px;--space:9px;--pad:20px}
  .discussion .children .discussion-item{--portrait:30px;--space:8px}
- .discussion .comment-info{grid-area:author;gap:0 10px}
+ .discussion .comment-info{grid-area:author}
  .discussion .comment-info>*{font-size:11px}
  .discussion .comment-info .comment-detail{padding:3px 6px}
  .discussion .comment-info strong{font-size:14px}
- .discussion .comment-body{grid-template-columns:var(--portrait) minmax(0,1fr) auto;grid-template-areas:"portrait author stamp" "source source actions" "text text text";column-gap:var(--space)}
+ .discussion .comment-body{grid-template-columns:var(--portrait) minmax(0,1fr) auto;grid-template-areas:"portrait author author" "source source actions" "text text text";column-gap:var(--space)}
  .comment-body>.comment-actions:not(:empty){margin-top:6px}
- .comment-body>.comment-time{font-size:11px}
  @media(hover:hover) and (pointer:fine){
   .discussion .comment-body{grid-template-areas:"portrait author actions" "source source source" "text text text"}
   .comment-body>.comment-actions:not(:empty){margin-top:0}
@@ -1420,7 +1378,7 @@ html:has(.search-dialog[open]){overflow:hidden}
 [data-night] .view [data-glass-highlight]{background:var(--blue-fill)}
 
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- .prism-ui [data-glass-host],.prism-ui[data-glass-popup]{background:#fff!important;color:#111!important}
+ .prism-ui [data-glass-host]{background:#fff!important;color:#111!important}
  .prism-ui [data-glass-host] *{color:#111!important}
  .prism-ui canvas{visibility:hidden!important}
  .inline-search .tool[aria-expanded=true][data-glass-host]{background:var(--blue-fill)!important;color:white!important}
@@ -1527,11 +1485,11 @@ html:has(.search-dialog[open]){overflow:hidden}
 }
 /* Original live Toast preview, including its inherited typography. */
 @font-face{font-family:ToastIcons;src:url("assets/fonts/toast-icons.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
-#live-toasts{overflow-wrap:normal;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.7}
+#live-toasts{pointer-events:none;overflow-wrap:normal;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.7}
 .toast-theme{--primary-opacity-3:color-mix(in srgb,var(--blue) 30%,transparent);--primary-gray:#646469;--white-opacity-8:#ffffffcc;--white-opacity-7:#ffffffb3;--gray-opacity-1:#0000001a;--gray-opacity-15:#00000026;font-size:16px}
 .pf-messages .toast-symbol{font-family:ToastIcons;font-weight:900;font-style:normal;line-height:1}
 .toast-exiting{transition:transform .75s,opacity .75s;pointer-events:none}
-#live-toasts .message{cursor:pointer}#live-toasts{pointer-events:none}#live-toasts .message{pointer-events:auto}
+#live-toasts .message{cursor:pointer;pointer-events:auto}
 @media(max-width:920px){
  #live-toasts{
   --toast-top:calc(env(safe-area-inset-top,0px) + var(--wp-admin--admin-bar--height,0px));
@@ -1808,7 +1766,6 @@ html:has(.photo-viewer[open]){overflow:hidden}
 
 img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 .primary:not(:has([data-glass-nav])) .prism-icon{margin-inline-end:4px}
-.primary [data-glass-nav]{height:var(--bar-height)}
 .primary [data-glass-nav] :is(a,button)>span:first-child{width:100%;height:calc(var(--menu-slot,28px) * var(--nav-scale))}
 .primary [data-glass-nav] img.prism-icon{width:min(100%,var(--menu-size) * var(--nav-scale));height:auto;aspect-ratio:1}
 .primary img.prism-icon{filter:var(--menu-filter)}

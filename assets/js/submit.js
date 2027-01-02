@@ -137,6 +137,14 @@
     }
 })()
 
+// Shared by the logo, category artwork and page background controls.
+function prismPickImage(title, select, uploadParams) {
+    const picker = wp.media({title, button:{text:'使用这张图片'}, library:{type:'image'}, multiple:false})
+    if (uploadParams && picker.uploader) Object.assign(picker.uploader.options.uploader.params, uploadParams)
+    picker.on('select', () => select(picker.state().get('selection').first().toJSON()))
+    picker.open()
+}
+
 // Observe WordPress uploads. Leave requests, conversion and attachment selection to core.
 document.addEventListener('DOMContentLoaded', () => {
     const jobs = new Map()

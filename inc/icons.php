@@ -175,13 +175,17 @@ function prism_icon_controls( $values, $item = false, $menu = false, $id = 0, $s
     <?php
 }
 
-function prism_menu_defaults( $menu_id ) {
-    $saved = $menu_id ? get_term_meta( $menu_id, '_prism_icon_appearance', true ) : [];
-    return prism_icon_appearance( $saved, true ) + prism_icon_appearance( [
+function prism_legacy_icon_defaults( $menu = false ) {
+    return prism_icon_appearance( [
         'style' => get_theme_mod( 'prism_icon_style' ),
         'color' => get_theme_mod( 'prism_icon_color' ),
         'background' => get_theme_mod( 'prism_icon_background' ),
-    ], true ) + [ 'style' => 'auto', 'size' => 24, 'color' => '#202020', 'background' => 'transparent' ];
+    ], $menu );
+}
+
+function prism_menu_defaults( $menu_id ) {
+    $saved = $menu_id ? get_term_meta( $menu_id, '_prism_icon_appearance', true ) : [];
+    return prism_icon_appearance( $saved, true ) + prism_legacy_icon_defaults( true ) + [ 'style' => 'auto', 'size' => 24, 'color' => '#202020', 'background' => 'transparent' ];
 }
 
 function prism_menu_controls() {
@@ -725,11 +729,7 @@ function prism_social_icon( $input, $look = [] ) {
 
 function prism_social_defaults() {
     // Start existing sites with the icon settings they used before the footer had its own controls.
-    return prism_icon_appearance( get_theme_mod( 'prism_social_appearance', [] ) ) + prism_icon_appearance( [
-        'style' => get_theme_mod( 'prism_icon_style' ),
-        'color' => get_theme_mod( 'prism_icon_color' ),
-        'background' => get_theme_mod( 'prism_icon_background' ),
-    ] ) + [ 'style' => 'line', 'size' => 19, 'color' => '#202020', 'background' => 'transparent' ];
+    return prism_icon_appearance( get_theme_mod( 'prism_social_appearance', [] ) ) + prism_legacy_icon_defaults() + [ 'style' => 'line', 'size' => 19, 'color' => '#202020', 'background' => 'transparent' ];
 }
 
 function prism_social_posted_defaults() {

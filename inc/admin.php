@@ -295,6 +295,7 @@ function prism_settings_tabs() {
         'icons' => '全站图标',
         'social' => '社交图标',
         'layouts' => '内容布局',
+        'login' => '登录页面',
         'about' => '关于页',
         'webp' => '图片压缩',
     ];
@@ -351,6 +352,7 @@ function prism_settings_load() {
                 exit;
             }
             break;
+        case 'login': prism_login_settings_load(); break;
         case 'layouts':
             prism_load_layout_settings();
             if ( current_user_can( 'upload_files' ) ) wp_enqueue_media();
@@ -394,6 +396,7 @@ function prism_settings_page() {
         get_template_part( 'template-parts/settings-header', null, [ 'active' => $tab ] );
         if ( 'social' === $tab ) prism_social_page();
         elseif ( 'updates' === $tab ) prism_update_page();
+        elseif ( 'login' === $tab ) prism_login_settings_page();
         elseif ( 'layouts' === $tab ) prism_layout_page();
         elseif ( 'footer' === $tab ) prism_footer_settings_page();
         elseif ( 'about' === $tab ) prism_about_page();

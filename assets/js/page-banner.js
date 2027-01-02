@@ -21,15 +21,12 @@
             attachment.fetch().then(() => setImages(old=>({...old,[value]:attachment.get('url')})))
         },[value])
         function pick() {
-            const picker = wp.media({title:'选择页头背景',button:{text:'使用这张图片'},library:{type:'image'},multiple:false})
-            picker.on('select',()=>{
-                const file=picker.state().get('selection').first().toJSON()
+            prismPickImage('选择页头背景', file => {
                 const id='media:'+file.id
                 setImages(old=>({...old,[id]:file.url}))
                 setFailed('')
                 onChange(id)
             })
-            picker.open()
         }
         return h('div',{className:'prism-editor-fields'},
             h('label',null,'背景样式',

@@ -6,13 +6,10 @@
 .prism-social-settings :is(select,input,button){box-sizing:border-box}
 .prism-social-settings :is(.prism-social-size,.prism-social-color>div){justify-content:space-between}
 .prism-social-settings .prism-social-size input,.prism-social-settings .prism-social-color input[type=text]{flex:1;min-width:0}
-.prism-social-settings .prism-social-color input[type=color]{flex:none}
-.prism-social-styles label{flex:auto}
 .prism-social-settings .prism-social-styles span{padding:0 4px}
 .prism-social-settings [data-inherit]{grid-column:1/-1;justify-self:start}
 #prism-menu-defaults,.prism-social-override[open],#prism-social-defaults{container-type:inline-size}
 #prism-menu-defaults{margin:12px 0 20px;border:1px solid #ddd;padding:10px;max-width:414px;background:white;box-sizing:border-box}
-#update-nav-menu #prism-menu-defaults h3{margin:4px 0 14px;padding:0;font-size:15px}
 #prism-menu-defaults p.description{margin:10px 0 0;font-style:normal}
 .prism-icon-field .prism-social-override{margin:12px 0 6px}
 .prism-icon-field .prism-social-override summary{font-style:normal}
@@ -26,7 +23,7 @@
     display:flex;align-items:center;height:var(--prism-field-height);margin:6px 0 0;border:1px solid #8c8f94;border-radius:0;
     font-weight:400;box-sizing:border-box;background-color:white
 }
-.prism-social-styles label{position:relative;cursor:pointer}
+.prism-social-styles label{flex:auto;position:relative;cursor:pointer}
 .prism-social-styles label+label{border-left:1px solid #bbb}
 .prism-social-styles input{position:absolute;opacity:0;pointer-events:none}
 .prism-social-styles span{display:flex;align-items:center;justify-content:center;gap:6px;height:calc(var(--prism-field-height) - 2px);padding:0 13px}
@@ -44,7 +41,7 @@
 }
 .prism-social-settings .prism-social-size input{width:76px}
 .prism-social-settings .prism-social-color input[type=text]{width:98px;font-family:monospace}
-.prism-social-settings .prism-social-color input[type=color]{padding:0;margin-left:8px;cursor:pointer;width:26px;height:26px}
+.prism-social-settings .prism-social-color input[type=color]{flex:none;padding:0;margin-left:8px;cursor:pointer;width:26px;height:26px}
 .prism-social-color input::-webkit-color-swatch-wrapper{padding:0}
 .prism-social-color input::-webkit-color-swatch{border:1px solid #bbb;border-radius:0}
 .prism-social-color input.is-transparent{background:repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0 0/12px 12px}
@@ -99,7 +96,7 @@
 #menu-to-edit .prism-social-settings select{font-size:13px}
 #menu-to-edit .prism-icon-quick{min-width:min(100%,210px)}
 #update-nav-menu #prism-menu-defaults{border-color:#dedee2;padding:16px}
-#update-nav-menu #prism-menu-defaults h3{display:flex;align-items:center;gap:8px}
+#update-nav-menu #prism-menu-defaults h3{margin:4px 0 14px;padding:0;font-size:15px;display:flex;align-items:center;gap:8px}
 #update-nav-menu #prism-menu-defaults h3:before{content:'';width:22px;height:22px;background:center / contain no-repeat url('../icons/menu.svg')}
 .prism-social-settings :is(.prism-social-size,.prism-social-color>div):focus-within{
     outline:1px solid var(--prism-blue);border-color:var(--prism-blue)
