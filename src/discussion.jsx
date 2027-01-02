@@ -75,8 +75,7 @@ export function CommentRegion({url,region,flag,detail}){
     if(!place.region)return <span ref={slot} className="comment-region"/>
     const label=<>
         <span className="screen-reader-text">IP 属地</span>
-        {place.flag && <img src={place.flag} alt="" width="16" height="16" referrerPolicy="no-referrer" loading="lazy"
-            onError={event=>event.currentTarget.hidden=true}/>}
+        {/^[a-z]{2}$/.test(place.flag) && <span className={'fi fi-'+place.flag+' fis'} aria-hidden="true"/>}
         {place.region}
     </>
     if(!place.detail)return <span className="comment-region">{label}</span>
@@ -93,12 +92,12 @@ export function locateComment(node){
 }
 
 function CommentTool({reply=false,author='',onClick}){
-    if(reply)return <button type="button" className="open-reply" onClick={onClick}
-        aria-label={author?'回复 '+author:'回复'} aria-haspopup="dialog"><Reply aria-hidden="true"/>回复</button>
-    return <GlassTooltip content="编辑评论">
-        <GlassButton {...commentGlass} type="button" className="open-edit" onClick={onClick}
-            aria-label={author?'编辑评论 '+author:'编辑评论'} aria-haspopup="dialog">
-            <Pencil/>
+    const label=reply?'回复':'编辑评论'
+    const Icon=reply?Reply:Pencil
+    return <GlassTooltip content={label}>
+        <GlassButton {...commentGlass} surface="liquid" type="button" className={reply?'open-reply':'open-edit'} onClick={onClick}
+            aria-label={author?label+' '+author:label} aria-haspopup="dialog">
+            <Icon aria-hidden="true"/>
         </GlassButton>
     </GlassTooltip>
 }
@@ -298,16 +297,12 @@ export function initDiscussion(mount,revealFallback){
             const devices=[...slot.children].map(button=>[button.getAttribute('aria-label'),button.dataset.device])
             mount(slot).render(<DeviceIcons devices={devices}/>)
         }
-        for(const flag of container.querySelectorAll('.comment-region img')){
-            if(flag.complete && !flag.naturalWidth)flag.hidden=true
-            else flag.onerror=()=>flag.hidden=true
-        }
         for(const slot of container.querySelectorAll('[data-comment-region]')){
             const url=slot.dataset.commentRegion
             const detail=slot.querySelector('.comment-region')?.title
             if(!url && !detail)continue
             const region=slot.querySelector('.region-name')?.textContent
-            const flag=slot.querySelector('img')?.src
+            const flag=slot.querySelector('[data-flag]')?.dataset.flag
             mount(slot).render(<CommentRegion url={url} region={region} flag={flag} detail={detail}/>)
         }
         for(const link of container.querySelectorAll('.in-reply-to > a')){

@@ -95,7 +95,6 @@ lucide-react/dist/esm/icons/locate-fixed.js:
 lucide-react/dist/esm/icons/log-out.js:
 lucide-react/dist/esm/icons/mail.js:
 lucide-react/dist/esm/icons/map-pin.js:
-lucide-react/dist/esm/icons/menu.js:
 lucide-react/dist/esm/icons/message-circle.js:
 lucide-react/dist/esm/icons/mic.js:
 lucide-react/dist/esm/icons/moon.js:

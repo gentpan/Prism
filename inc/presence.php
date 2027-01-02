@@ -55,15 +55,9 @@ function prism_visitor_ip( $server ) {
     return $peer;
 }
 
-// Keep only the country code in location caches, so theme and site URLs can change.
-function prism_flag_url( $code, $ratio = '1x1' ) {
+function prism_flag_code( $code ) {
     $code = is_string( $code ) ? strtolower( $code ) : '';
-    if ( ! preg_match( '/^[a-z]{2}$/D', $code ) || ! in_array( $ratio, [ '1x1', '4x3' ], true ) ) return '';
-    foreach ( [ 'svg', 'webp' ] as $ext ) {
-        $file = "assets/flags/{$ratio}/{$code}.{$ext}";
-        if ( is_file( get_theme_file_path( $file ) ) ) return get_theme_file_uri( $file );
-    }
-    return '';
+    return preg_match( '/^[a-z]{2}$/D', $code ) ? $code : '';
 }
 
 function prism_visitor_region( $ip, $ttl = DAY_IN_SECONDS ) {
@@ -92,7 +86,7 @@ function prism_visitor_region( $ip, $ttl = DAY_IN_SECONDS ) {
                     static fn( $part ) => is_string( $part ) ? trim( sanitize_text_field( $part ) ) : '',
                     [ $country, $province, $data['city'] ?? '', $data['district'] ?? '', $data['county'] ?? '' ]
                 ) ) ) ),
-                'code' => preg_match( '/^[a-z]{2}$/D', $code ) ? $code : '',
+                'code' => prism_flag_code( $code ),
             ];
         }
     }
@@ -136,7 +130,7 @@ function prism_presence( $new_view ) {
     $recent = $last['region'] ?? null;
     if ( $recent ) {
         unset( $recent['levels'] );
-        $recent['flag'] = prism_flag_url( $recent['code'] ?? '', '4x3' );
+        $recent['flag'] = prism_flag_code( $recent['code'] ?? '' );
     }
     return [ 'online' => $online, 'location' => $recent ];
 }

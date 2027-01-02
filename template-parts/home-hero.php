@@ -6,7 +6,10 @@ $note = prism_notes_query( 1 )->posts[0] ?? null;
 $name = $note ? get_the_author_meta( 'display_name', $note->post_author ) : '';
 $name = $name ?: get_bloginfo( 'name' );
 $published = $note ? get_post_timestamp( $note ) : 0;
-$note_url = $note ? add_query_arg( 'show_note', $note->ID, $pages['notes'] ) : '';
+$note_url = $pages['notes'];
+if ( $note && $note_url === get_post_type_archive_link( 'post' ) ) {
+    $note_url = add_query_arg( 'show_note', $note->ID, $note_url );
+}
 $signature = prism_layouts()['hero_signature'];
 $keywords = [];
 $text = $note ? prism_note_summary( $note, $keywords ) : get_bloginfo( 'description' );

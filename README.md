@@ -67,8 +67,8 @@ npm run package
 ```
 
 - `npm run build` 只编译开发资源。`npm run package` 重新编译并生成安装包，检查版本号和文件数量。
-- 打包时只保留主题能识别的两位地区代码，每个地区提供评论区和页脚两种比例的图标。构建机装有 `rsvg-convert` 和 `cwebp` 时，脚本会对比压缩后的体积，为复杂图标生成 4 倍分辨率的无损 WebP。缺少工具时保留原始 SVG。WordPress 服务器无需安装这两个工具。
-- 页面只加载实际显示的国旗。文章代码使用随包提供的 OpenMono 字体，按实际用到的字重和样式加载。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
+- 安装包包含 22 个文件。评论区和页脚通过 [FlagCDN](https://flagcdn.io/css/flag-icons.min.css) 按需加载国旗，分别采用正方形和 4∶3 比例。站点如使用内容安全策略，请在 `style-src` 和 `img-src` 中允许 `https://flagcdn.io`。第三方服务不可用时仍显示地区文字。
+- 文章代码使用随包提供的 OpenMono 字体，按实际用到的字重和样式加载。常规前台页面加载主题的 `style.css` 和 `assets/prism.min.js`，后台资源独立加载。WordPress 核心、插件、图片、字体和可选语音输入服务另计。
 - 升级保留页面已有的模板标识。直接引用主题内部 SVG 或 PHP 文件的自定义代码需要改用主题函数或 WordPress 模板接口。启用内容安全策略的站点需要允许 `img-src` 加载 `data:` 图标。
 - `src/` 存放前端源码，`assets/` 包含编译产物和静态资源，`inc/` 实现主题功能，`page-templates/` 存放页面模板。
 - 发布前同步修改 `style.css`、`package.json`、`package-lock.json` 中的版本号，编译并测试。打包脚本生成 `dist/prism.zip`，压缩包的唯一根目录为 `prism/`。

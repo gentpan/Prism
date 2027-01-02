@@ -269,17 +269,11 @@ function renderPresence(counter,{online,location}){
     region.parentElement.hidden=!location?.label
     if(!location?.label)return
     region.textContent=location.label
-    const flag=region.previousElementSibling
-    const src=location.flag
-    if(!src){
-        flag.hidden=true
-        flag.removeAttribute('src')
-        return
-    }
-    if(flag.src===src)return
-    flag.hidden=true
-    flag.onload=()=>{flag.hidden=false}
-    flag.src=src
+    const flag=counter.querySelector('[data-location-flag]')
+    if(!flag)return
+    const code=location.flag
+    flag.className=/^[a-z]{2}$/.test(code)?'fi fi-'+code:''
+    flag.hidden=!flag.className
 }
 
 async function recordPageview(counter,renderTraffic,heartbeat=false){

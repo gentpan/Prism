@@ -21,7 +21,10 @@ if ( $external ) {
     if ( $note ) {
         $icon = 'chat';
         $label = '说说';
-        $url = add_query_arg( 'show_note', $id, $args['notes'] ) . '#note-' . $id;
+        $url = $args['notes'];
+        if ( $url === get_post_type_archive_link( 'post' ) ) {
+            $url = add_query_arg( 'show_note', $id, $url ) . '#note-' . $id;
+        }
         $text = wp_strip_all_tags( strip_shortcodes( get_the_content() ), true );
         $text = wp_html_excerpt( $text, 240, '…' );
     } else {

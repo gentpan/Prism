@@ -112,7 +112,7 @@ function BackToTop(){
     const night=useNight()
     const [show,setShow]=useState(false)
     useLayoutEffect(()=>{
-        const onScroll=()=>setShow(window.scrollY>150 && !document.body.classList.contains('single-post'))
+        const onScroll=()=>setShow(window.scrollY>150)
         function syncViewport(){
             if(narrow.matches){
                 window.removeEventListener('scroll',onScroll)
@@ -474,7 +474,7 @@ function renderPage(mount,source){
                 </button>
                 <FeedButton feed={feed} menu/>
             </>}
-                {...{links,categories,actions,randomLink,search,narrow,article}}/>
+                {...{links,categories,actions,randomLink,search,narrow}}/>
         </>)
     }
     renderNav()

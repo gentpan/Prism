@@ -122,7 +122,6 @@ export function SearchDialog({endpoint,latest,action,query,topics,onClose}){
     useLayoutEffect(()=>{
         const modal=dialog.current
         const returnFocus=document.querySelector('.actions [aria-controls=lookup]') ||
-            document.querySelector('[data-reader-bar=reading] .reader-menu') ||
             document.querySelector('.primary [aria-controls=prism-more]')
         modal.showModal()
         input.current.focus({preventScroll:true})

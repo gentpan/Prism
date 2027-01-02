@@ -85,6 +85,8 @@ add_action( 'admin_enqueue_scripts', static function ( $hook ) {
 }, 30 );
 
 add_action( 'wp_enqueue_scripts', function () {
+    // The same document can open comments or show a new visitor after a PJAX visit.
+    wp_enqueue_style( 'prism-flags', 'https://flagcdn.io/css/flag-icons.min.css', [], null );
     if ( PRISM_PACKED ) {
         wp_enqueue_style( 'prism', get_parent_theme_file_uri( 'style.css' ), [], filemtime( get_parent_theme_file_path( 'style.css' ) ) );
         if ( is_child_theme() ) wp_enqueue_style( 'prism-child', get_stylesheet_uri(), [ 'prism' ], filemtime( get_stylesheet_directory() . '/style.css' ) );

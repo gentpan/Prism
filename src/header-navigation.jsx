@@ -7,7 +7,6 @@ import {GlassTabBar} from './glass/glass-tab-bar'
 import {GlassButton} from './glass/glass-button'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {SearchButton,SearchDialog} from './search'
-import {ReaderBar,useReaderBar} from './reader-bar'
 import {navGlass,roundGlass} from './optics'
 
 export const visibleLinks=6
@@ -22,9 +21,7 @@ function RandomIcon(){
     </span>
 }
 
-export function HeaderNavigation({links,categories,actions,randomLink,search,narrow,article,mobileTools}){
-    const {mode,progress}=useReaderBar(article,actions)
-    const reading=mode==='reading'
+export function HeaderNavigation({links,categories,actions,randomLink,search,narrow,mobileTools}){
     const [mobile,setMobile]=useState(narrow.matches)
     const [panel,setPanel]=useState(null)
     const [overContent,setOverContent]=useState(()=>window.scrollY>12)
@@ -35,7 +32,7 @@ export function HeaderNavigation({links,categories,actions,randomLink,search,nar
     },[])
     const whiteBar=!overContent && !document.documentElement.hasAttribute('data-night')
     const area=useRef(null)
-    const trigger=()=>reading?actions.querySelector('.reader-menu'):document.querySelector('.primary [aria-controls="prism-more"]')
+    const trigger=()=>document.querySelector('.primary [aria-controls="prism-more"]')
     function close(){
         setPanel(null)
         trigger()?.focus({preventScroll:true})
@@ -45,7 +42,7 @@ export function HeaderNavigation({links,categories,actions,randomLink,search,nar
         narrow.addEventListener('change',resize)
         return ()=>narrow.removeEventListener('change',resize)
     },[narrow])
-    useLayoutEffect(()=>{setPanel(null)},[links,mode])
+    useLayoutEffect(()=>{setPanel(null)},[links])
     useLayoutEffect(()=>{
         function shortcut(event){
             if(event.defaultPrevented || event.isComposing || event.altKey || event.repeat || document.querySelector('dialog[open]'))return
@@ -77,22 +74,20 @@ export function HeaderNavigation({links,categories,actions,randomLink,search,nar
     },[panel])
     const more=mobile || links.length>visibleLinks || categories.length>0
     const tabs=links.slice(0,visibleLinks).map(menuTab)
-    const extra=reading?links:links.slice(tabs.length)
+    const extra=links.slice(tabs.length)
     if(more)tabs.push({value:'more',label:'更多',icon:<MenuIcon name="more" selected={panel==='menu'}/>,
         disclosure:{controls:'prism-more',expanded:panel==='menu',toggle:()=>setPanel(panel?null:'menu')}})
     const active=tabs.find(t=>t.active)?.value ?? ([...extra,...categories].some(t=>t.active)?'more':undefined)
     return <>
-        {article && <ReaderBar {...{article,actions,progress}} expanded={reading && panel==='menu'}
-            toggle={()=>setPanel(panel?null:'menu')}/>}
         {tabs.length>0 && <GlassTabBar {...navGlass} tint={whiteBar?1:navGlass.tint} items={tabs} value={active}/>}
-        {(more || reading) && <div id="prism-more" ref={area} hidden={panel!=='menu'}>
+        {more && <div id="prism-more" ref={area} hidden={panel!=='menu'}>
             {panel==='menu' && <div className="more-sheet" data-glass-host="">
                 <GlassLayer {...navGlass} floating swell={false} pull={false}/>
                 <div className="more-items">
-                    {(mobile || reading) && <>
-                        {mobile && <button type="button" aria-haspopup="dialog" onClick={()=>setPanel('search')}><Search/>搜索</button>}
+                    {mobile && <>
+                        <button type="button" aria-haspopup="dialog" onClick={()=>setPanel('search')}><Search/>搜索</button>
                         <a href={randomLink} rel="nofollow" className="random-link"><RandomIcon/>随机访问</a>
-                        {mobile && mobileTools}
+                        {mobileTools}
                         {extra.length>0 && <hr/>}
                     </>}
                     {extra.map(link=><a key={link.value} href={link.url} target={link.target} rel={link.rel}
@@ -106,8 +101,6 @@ export function HeaderNavigation({links,categories,actions,randomLink,search,nar
             </div>}
         </div>}
         {panel==='search' && <SearchDialog {...search} onClose={()=>setPanel(null)}/>}
-        {mobile && mode && createPortal(
-            <SearchButton open={panel==='search'} onOpen={()=>setPanel('search')}/>,actions)}
         {!mobile && createPortal(<>
             <SearchButton open={panel==='search'} onOpen={()=>setPanel('search')}/>
             <GlassTooltip side="bottom">

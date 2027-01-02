@@ -94,7 +94,7 @@ function prism_comment_place( $region ) {
     }
     if ( '' === $summary ) return [];
     $place = [ 'region' => $summary, 'detail' => implode( ' · ', $levels ) ];
-    $flag = prism_flag_url( $region['code'] ?? '' );
+    $flag = prism_flag_code( $region['code'] ?? '' );
     if ( $flag ) $place['flag'] = $flag;
     return $place;
 }

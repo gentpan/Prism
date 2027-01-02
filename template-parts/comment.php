@@ -52,7 +52,7 @@ if ( '1' === $prism_item->comment_approved && 'comment' === get_comment_type( $p
                             <span class="comment-region" title="<?php echo esc_attr( $prism_source['detail'] ); ?>">
                                 <span class="screen-reader-text">IP 属地</span>
                                 <?php if ( isset( $prism_source['flag'] ) ) : ?>
-                                    <img src="<?php echo esc_url( $prism_source['flag'] ); ?>" width="16" height="16" alt="" referrerpolicy="no-referrer" loading="lazy">
+                                    <span class="fi fi-<?php echo esc_attr( $prism_source['flag'] ); ?> fis" data-flag="<?php echo esc_attr( $prism_source['flag'] ); ?>" aria-hidden="true"></span>
                                 <?php endif; ?>
                                 <span class="region-name"><?php echo esc_html( $prism_source['region'] ); ?></span>
                             </span>

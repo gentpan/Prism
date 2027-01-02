@@ -19,7 +19,7 @@
                         </span>
                         <span class="foot-location" hidden>
                             <?php echo prism_icon( 'location', 16, false, 'line' ); ?>最近访客来自
-                            <img width="19" height="14" alt="" referrerpolicy="no-referrer" hidden>
+                            <span data-location-flag aria-hidden="true" hidden></span>
                             <span data-location></span>
                         </span>
                     <?php endif; ?>
