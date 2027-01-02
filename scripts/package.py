@@ -1,5 +1,6 @@
 """Build the small, self-contained WordPress release from the development tree."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import hashlib
@@ -7,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import zlib
 
 root = Path(__file__).resolve().parent.parent
 version = re.search(r"^Version: (\d+\.\d+\.\d+)$", (root / "style.css").read_text(), re.M)[1]
@@ -99,16 +101,38 @@ flag_dir = root / "assets/flags"
 flag_names = sorted(p.name for p in (flag_dir / "1x1").glob("*.svg"))
 if len(flag_names) != 271 or flag_names != sorted(p.name for p in (flag_dir / "4x3").glob("*.svg")):
     raise ValueError("incomplete flag sets")
-flags = [f"assets/flags/{ratio}/{name}" for ratio in ("1x1", "4x3") for name in flag_names]
+# prism_flag_url accepts only two-letter codes. Keep both shapes for every valid code.
+flags = [f"assets/flags/{ratio}/{name}" for ratio in ("1x1", "4x3") for name in flag_names
+         if re.fullmatch(r"[a-z]{2}\.svg", name)]
+render_flags = shutil.which("rsvg-convert") and shutil.which("cwebp")
 
 
-def verify(archive):
+def package_flag(name):
+    svg = (root / name).read_bytes()
+    # Compare against the zipped vector, not the much larger uncompressed XML.
+    size = len(zlib.compress(svg, 9)) - 6
+    if render_flags and size >= 800:
+        # Comment flags are 16x16, footer flags are 19x14. Allow for 4x displays.
+        width = "64" if "/1x1/" in name else "80"
+        png = subprocess.check_output(["rsvg-convert", "-w", width, str(root / name)])
+        webp = subprocess.check_output(
+            ["cwebp", "-quiet", "-lossless", "-m", "5", "-o", "-", "--", "-"], input=png)
+        if webp[8:16] != b"WEBPVP8L":
+            raise ValueError(f"invalid lossless WebP: {name}")
+        if len(webp) < size * 0.85:
+            return name.removesuffix(".svg") + ".webp", webp
+    return name, svg
+
+
+def verify(archive, packaged_flags):
     """Catch missing runtime resources and accidental inclusion of the source tree."""
     paths = set(archive.namelist())
-    if archive.testzip() or len(paths) != 19 + len(code_fonts) + len(flags):
+    if archive.testzip() or len(paths) != len(archive.namelist()) or len(paths) != 18 + len(code_fonts) + len(flags):
         raise ValueError("unexpected installation contents")
-    for flag in flags:
-        if archive.read("prism/" + flag) != (root / flag).read_bytes():
+    if {Path(name).with_suffix(".svg").as_posix() for name in packaged_flags} != set(flags):
+        raise ValueError("incomplete country code coverage")
+    for flag, data in packaged_flags.items():
+        if archive.read("prism/" + flag) != data:
             raise ValueError(f"bad flag: {flag}")
     for name in ("functions.php", "index.php", "header.php", "footer.php", "comments.php",
                  "style.css", "assets/prism.min.js", "assets/admin.min.css", "assets/admin.min.js"):
@@ -149,9 +173,14 @@ def package(out):
     (assets / "prism.min.js").write_text(js)
     notices = [root / "LICENSE", root / "node_modules/highlight.js/LICENSE", root / "assets/js/prism.js.LEGAL.txt", *sorted((root / "assets/licenses").glob("*.txt"))]
     (out / "LICENSE").write_text("\n\n".join(f"--- {n.name} ---\n{n.read_text()}" for n in notices))
-    for name in ["screenshot.jpg", "assets/admin.min.js", "assets/fonts/toast-icons.woff2", *code_fonts, *flags,
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        packaged_flags = dict(pool.map(package_flag, flags))
+    for name, data in packaged_flags.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(data)
+    for name in ["screenshot.jpg", "assets/admin.min.js", "assets/fonts/toast-icons.woff2", *code_fonts,
                  "assets/asr/server.js", "assets/asr/capture.js",
-                 *[f"assets/images/{img}.webp" for img in ("wave", "design", "journal", "photo")]]:
+                 *[f"assets/images/{img}.webp" for img in ("design", "journal", "photo")]]:
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / name, out / name)
     files = sorted(f for f in out.rglob("*") if f.is_file())
@@ -161,9 +190,9 @@ def package(out):
         for file in files:
             entry = ZipInfo("prism/" + file.relative_to(out).as_posix())
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED)
+            archive.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(out.parent / "prism.zip") as archive:
-        verify(archive)
+        verify(archive, packaged_flags)
     (out.parent / "prism.zip").replace(target)
     print(f"Prism v{version}  {len(files)} files  {target}  SHA-256 {hashlib.sha256(target.read_bytes()).hexdigest()}")
 

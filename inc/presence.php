@@ -59,8 +59,11 @@ function prism_visitor_ip( $server ) {
 function prism_flag_url( $code, $ratio = '1x1' ) {
     $code = is_string( $code ) ? strtolower( $code ) : '';
     if ( ! preg_match( '/^[a-z]{2}$/D', $code ) || ! in_array( $ratio, [ '1x1', '4x3' ], true ) ) return '';
-    $file = "assets/flags/{$ratio}/{$code}.svg";
-    return is_file( get_theme_file_path( $file ) ) ? get_theme_file_uri( $file ) : '';
+    foreach ( [ 'svg', 'webp' ] as $ext ) {
+        $file = "assets/flags/{$ratio}/{$code}.{$ext}";
+        if ( is_file( get_theme_file_path( $file ) ) ) return get_theme_file_uri( $file );
+    }
+    return '';
 }
 
 function prism_visitor_region( $ip, $ttl = DAY_IN_SECONDS ) {
