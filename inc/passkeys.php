@@ -195,32 +195,30 @@ function prism_key_authenticate( $prior, $username, $password ) {
     }
 }
 
-add_action( 'show_user_profile', static function ( $user ) {
-    if ( $user->ID !== get_current_user_id() || ! prism_passkeys_available() ) return;
+function prism_my_passkeys_panel() {
+    $uid = get_current_user_id();
+    if ( ! $uid || ! current_user_can( 'edit_user', $uid ) || ! prism_passkeys_available() ) return;
     prism_passkey_script( true );
     ?>
-    <section id="prism-passkeys" style="scroll-margin-top:60px">
-        <h2>通行密钥（Passkey）</h2>
-        <p>添加后，下次可用指纹、面容或设备 PIN 登录。原有密码仍可使用。</p>
-        <table class="form-table" role="presentation">
-            <?php foreach ( prism_user_keys( $user->ID ) as $name => $key ) : ?>
+    <section id="prism-passkeys" class="prism-panel">
+        <h2>我的通行密钥</h2>
+        <p>添加或移除密钥前，请输入当前账号的密码。操作立即生效。</p>
+        <div class="prism-key-fields">
+            <label>当前密码<input id="prism-key-password" type="password" autocomplete="current-password"></label>
+            <label>新密钥名称（选填）<input id="prism-key-label" type="text" autocomplete="off" maxlength="48" placeholder="例如我的 MacBook"></label>
+            <button type="button" class="button button-primary" id="prism-add-key">添加通行密钥</button>
+        </div>
+        <p role="status" aria-live="polite"></p>
+        <table aria-label="已添加的通行密钥"><tbody>
+            <?php foreach ( prism_user_keys( $uid ) as $name => $key ) : ?>
                 <tr><th scope="row"><?php echo esc_html( $key['label'] ); ?></th><td>
                     添加于 <?php echo esc_html( wp_date( 'Y-m-d H:i', $key['created'] ) ); ?> ·
                     <?php echo $key['used'] ? '上次使用 ' . esc_html( wp_date( 'Y-m-d H:i', $key['used'] ) ) : '尚未使用'; ?>
                     <button type="button" class="button" data-remove-key="<?php echo esc_attr( $name ); ?>">移除</button>
                 </td></tr>
             <?php endforeach; ?>
-            <tr><th><label for="prism-key-password">当前密码</label></th><td>
-                <input id="prism-key-password" type="password" autocomplete="current-password" class="regular-text">
-                <p class="description">添加或移除密钥时，需要用当前账号密码确认身份。</p>
-            </td></tr>
-            <tr><th><label for="prism-key-label">新密钥名称</label></th><td>
-                <input id="prism-key-label" type="text" class="regular-text" maxlength="48" placeholder="例如：我的 MacBook">
-                <button type="button" class="button button-primary" id="prism-add-key">添加通行密钥</button>
-                <p role="status" aria-live="polite"></p>
-            </td></tr>
-        </table>
+        </tbody></table>
         <noscript>管理通行密钥需要 JavaScript。</noscript>
     </section>
     <?php
-} );
+}

@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Check,Link2,Hash,ImagePlus,LocateFixed,MapPin,SquarePen,X} from 'lucide-react'
 import {GlassButton} from './glass/glass-button'
 import {LoadingRing,showSubmitProgress} from './loading'
+import {DialogClose} from './optics'
 import {locateWeather} from './weather'
 
 // Work on text nodes only. Keep fragment URLs, code, media and existing links intact.
@@ -167,7 +168,7 @@ export function NoteComposer({config,send}){
             onCancel={event=>{if(phase)event.preventDefault()}}>
             <form onSubmit={publish}>
                 <header><h2 id="compose-title">发布说说</h2>
-                    <button type="button" aria-label="关闭" disabled={!!phase} onClick={()=>dialog.current.close()}><X size={20}/></button>
+                    <DialogClose label="关闭发布说说" disabled={!!phase} onClick={()=>dialog.current.close()}/>
                 </header>
                 <fieldset disabled={!!phase}>
                     <textarea ref={editor} name="text" aria-label="说说内容" placeholder="此刻在想什么？输入 # 添加关键词" value={text} onChange={event=>setText(event.target.value)}/>

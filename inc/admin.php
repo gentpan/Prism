@@ -317,6 +317,17 @@ function prism_settings_url( $tab, $args = [] ) {
 
 add_action( 'admin_menu', function () {
     global $pagenow;
+    // Keep self-service separate from the theme settings handlers.
+    if ( ! current_user_can( 'edit_theme_options' ) ) {
+        if ( ! prism_passkeys_available() || ! current_user_can( 'edit_user', get_current_user_id() ) ) return;
+        $screen = add_menu_page( '我的通行密钥', '主题设置', 'read', 'prism-settings', static function () {
+            echo '<div class="wrap prism-settings"><h1>Prism 主题设置</h1><hr class="wp-header-end">';
+            prism_my_passkeys_panel();
+            echo '</div>';
+        }, 'dashicons-admin-appearance', 61 );
+        add_action( "load-$screen", 'prism_admin_assets', 10, 0 );
+        return;
+    }
     $screen = add_menu_page( 'Prism 主题设置', '主题设置', 'edit_theme_options', 'prism-settings', 'prism_settings_page', 'dashicons-admin-appearance', 61 );
     add_action( "load-$screen", 'prism_settings_load' );
     // Preserve bookmarks without registering additional Appearance submenu items.

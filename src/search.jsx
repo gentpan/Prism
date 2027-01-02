@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
-import {ArrowRight,ArrowUpRight,Clock3,CornerDownLeft,FileText,Files,Folder,Hash,Search,X} from 'lucide-react'
-import {roundGlass} from './optics'
+import {ArrowRight,ArrowUpRight,Clock3,CornerDownLeft,FileText,Files,Folder,Hash,Search} from 'lucide-react'
+import {DialogClose,roundGlass} from './optics'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {GlassButton} from './glass/glass-button'
 import {navigate} from './navigation'
@@ -190,7 +190,7 @@ export function SearchDialog({endpoint,latest,action,query,topics,onClose}){
                     value={text} onChange={e=>edit(e.target.value)} onKeyDown={keyDown}
                     onCompositionStart={()=>setComposing(true)} onCompositionEnd={()=>setComposing(false)}/>
                 {text && <button className="search-clear" onClick={()=>edit('')}>清空</button>}
-                <button className="search-close" aria-label="关闭搜索" onClick={onClose}><X/></button>
+                <DialogClose label="关闭搜索" onClick={onClose}/>
             </div>
             {term && <div className="search-scopes" role="group" aria-label="筛选结果">
                 {Object.entries(types).map(([key,[label]])=><button key={key} aria-pressed={key===scope}

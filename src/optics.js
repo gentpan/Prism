@@ -1,3 +1,7 @@
+import {createElement} from 'react'
+import {X} from 'lucide-react'
+import {GlassButton} from './glass/glass-button'
+
 // Let the frosted face carry contrast over photos, leaving just a thin rim.
 const navOptics={
     outlineColor:'#101010',outlineAlpha:.105,outlineWidth:.75,
@@ -10,3 +14,9 @@ export const roundGlass={tint:.74,optics:{...navOptics,outlineAlpha:.13,shadow:.
 
 // Small controls over a plain comment card need a stronger rim than the header.
 export const commentGlass={tint:.64,optics:{...roundGlass.optics,inner:.32,bevel:.78,reflection:.64,caustic:.22,shadow:.32}}
+
+export function DialogClose({label='关闭',disabled,onClick}){
+    return createElement(GlassButton,{
+        ...commentGlass,type:'button',className:'dialog-close','aria-label':label,disabled,onClick
+    },createElement(X,{'aria-hidden':true}))
+}

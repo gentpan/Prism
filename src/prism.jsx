@@ -95,7 +95,6 @@ const footerRoot=createRoot(footer)
 createRoot($('.back-to-top')).render(<BackToTop/>)
 
 function FeedButton({feed,menu=false}){
-    const [hover,setHover]=useState(false)
     const [copied,setCopied]=useState(false)
     const timer=useRef()
     useLayoutEffect(()=>()=>clearTimeout(timer.current),[])
@@ -116,10 +115,9 @@ function FeedButton({feed,menu=false}){
         {copied?<Check/>:<Rss/>}{copied?'RSS 地址已复制':'复制 RSS 地址'}
     </button>
     return <GlassTooltip pinned={copied}>
-        <GlassButton {...(!copied && !hover && roundGlass)} material={copied||hover?'tinted':'clear'} className="tool feed-copy" data-copied={copied}
-            data-hover={hover} onPointerEnter={e=>setHover(e.pointerType==='mouse')} onPointerLeave={()=>setHover(false)}
+        <GlassButton {...roundGlass} className="tool"
             aria-label={copied?'RSS 地址已复制':'复制 RSS 地址'} onClick={copyFeed}>
-            {copied?<Check strokeWidth={3}/>:<Rss/>}
+            {copied?<Check stroke="#128747" strokeWidth={3}/>:<Rss/>}
         </GlassButton>
     </GlassTooltip>
 }

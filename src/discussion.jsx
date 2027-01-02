@@ -1,10 +1,10 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {createPortal,flushSync} from 'react-dom'
 import {sendForm} from './comment-submit'
-import {Check,Pencil,Reply,X} from 'lucide-react'
+import {Check,Pencil,Reply} from 'lucide-react'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {GlassButton} from './glass/glass-button'
-import {commentGlass} from './optics'
+import {commentGlass,DialogClose} from './optics'
 import {LoadingRing,showSubmitProgress} from './loading'
 import {toast} from './toast'
 
@@ -237,7 +237,7 @@ function CommentDialog({target,drafts,onClose,update}){
             <header>
                 <h2 id="comment-dialog-title">{editing?'编辑评论':'回复 '+author}</h2>
                 <div className="prism-ui">
-                    <GlassButton {...commentGlass} className="tool" type="button" aria-label="关闭" disabled={locked} onClick={dismiss}><X/></GlassButton>
+                    <DialogClose disabled={locked} onClick={dismiss}/>
                 </div>
             </header>
             <div ref={slot} hidden={editing}/>

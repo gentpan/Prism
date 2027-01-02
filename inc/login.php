@@ -137,10 +137,8 @@ function prism_login_settings_page() {
         <section class="prism-panel">
             <h2>通行密钥（Passkey）</h2>
             <p><label><input type="checkbox" name="passkeys" <?php checked( get_option( 'prism_passkeys', 'yes' ), 'yes' ); ?>>允许用户使用通行密钥登录</label></p>
-            <p>每位用户需先在个人资料中添加密钥。关闭后仍可用密码登录，已绑定的密钥会保留。</p>
-            <?php if ( prism_passkeys_available() ) : ?>
-            <p><a href="<?php echo esc_url( admin_url( 'profile.php#prism-passkeys' ) ); ?>">管理我的通行密钥 →</a></p>
-            <?php elseif ( 'yes' === get_option( 'prism_passkeys', 'yes' ) ) : ?>
+            <p>启用并保存后，可在下方管理自己的通行密钥。关闭后保留已添加的密钥，仍可用密码登录。</p>
+            <?php if ( ! prism_passkeys_available() && 'yes' === get_option( 'prism_passkeys', 'yes' ) ) : ?>
             <p>当前环境不可用，请检查 HTTPS、站点地址和 PHP OpenSSL 扩展。</p>
             <?php endif; ?>
         </section>
@@ -148,4 +146,5 @@ function prism_login_settings_page() {
         <div class="prism-save-bar submit"><button id="submit" type="submit" class="button button-primary">保存更改</button></div>
     </form>
     <?php
+    prism_my_passkeys_panel();
 }

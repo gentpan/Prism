@@ -3,14 +3,14 @@ const decode = value => Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_
 const encode = value => btoa(String.fromCharCode(...new Uint8Array(value)))
 const supported = window.isSecureContext && window.PublicKeyCredential && navigator.credentials
 const login = document.querySelector('#prism-key-login')
-const profile = document.querySelector('#prism-passkeys')
-const add = profile?.querySelector('#prism-add-key')
-const status = (profile || login?.parentElement)?.querySelector('[role=status]')
+const panel = document.querySelector('#prism-passkeys')
+const add = panel?.querySelector('#prism-add-key')
+const status = (panel || login?.parentElement)?.querySelector('[role=status]')
 
 async function request(fields) {
     const response = await fetch(prismKeys.url, {
         method:'POST', mode:'same-origin', credentials:'same-origin', cache:'no-store',
-        body:new URLSearchParams({action:profile ? 'prism_manage_keys' : 'prism_key_options', nonce:prismKeys.nonce, ...fields})
+        body:new URLSearchParams({action:panel ? 'prism_manage_keys' : 'prism_key_options', nonce:prismKeys.nonce, ...fields})
     })
     const result = await response.json()
     if (!result.success) throw new Error(result.data || '请刷新页面后重试。')
@@ -18,7 +18,7 @@ async function request(fields) {
 }
 
 async function perform(button, task) {
-    const buttons = profile ? [...profile.querySelectorAll('button')] : [button]
+    const buttons = panel ? [...panel.querySelectorAll('button')] : [button]
     buttons.forEach(b => { b.disabled = true })
     status.textContent = '正在验证…'
     try {
@@ -39,6 +39,12 @@ if (login && supported) {
         const publicKey = await request({})
         publicKey.challenge = decode(publicKey.challenge)
         const {rawId, response} = await navigator.credentials.get({publicKey})
+        // Prism enrolls a 32-byte user handle. A previous login provider can
+        // still appear in the same site's system picker. Let the user reselect
+        // without losing the login form. WordPress verifies every submission.
+        if (response.userHandle?.byteLength !== 32) {
+            throw new Error('这把通行密钥与当前登录方式不匹配。请改选在本站「主题设置」中添加的密钥，或使用密码登录。')
+        }
         const fields = {prism_assertion:'1', rawId:encode(rawId)}
         for (const key of ['clientDataJSON','authenticatorData','signature','userHandle']) fields[key] = encode(response[key])
         // Keep the original hidden WordPress/plugin fields. Never send autofilled passwords here.
@@ -57,14 +63,14 @@ if (login && supported) {
     })
 }
 
-if (profile) {
-    const password = profile.querySelector('#prism-key-password')
-    const label = profile.querySelector('#prism-key-label')
+if (panel) {
+    const password = panel.querySelector('#prism-key-password')
+    const label = panel.querySelector('#prism-key-label')
     if (!supported) {
         add.disabled = true
         status.textContent = '此浏览器无法创建通行密钥。'
     }
-    profile.addEventListener('click', event => {
+    panel.addEventListener('click', event => {
         const button = event.target.closest('button')
         if (!button || button.disabled) return
         if (!password.value) {
@@ -99,7 +105,7 @@ if (profile) {
             remove.dataset.removeKey = record.key
             cell.append('添加于 ' + record.created + ' · 尚未使用 ', remove)
             row.append(title,cell)
-            password.closest('tr').before(row)
+            panel.querySelector('tbody').append(row)
             label.value = ''
             status.textContent = '通行密钥已添加，下次可直接登录。'
         })

@@ -2,12 +2,12 @@ import {enhanceDiscovery} from './discovery'
 import {enhanceShowcase} from './showcase'
 import {Field} from '@ui-sdk/react/field'
 import {createInputController} from '@ui-sdk/react/input'
-import {Folder,UserRound,Mail,Globe,Pencil,X,UserRoundX,IdCard,LogOut,BadgeCheck} from 'lucide-react'
+import {Folder,UserRound,Mail,Globe,Pencil,UserRoundX,IdCard,LogOut,BadgeCheck} from 'lucide-react'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {LoadingRing} from './loading'
 import {GlassButton} from './glass/glass-button'
-import {commentGlass} from './optics'
+import {commentGlass,DialogClose} from './optics'
 import {GlassTooltip} from './glass/glass-tooltip'
 import {GlassLayer} from './glass/glass-layer'
 import {GlassInput,GlassInputError} from './glass/glass-input'
@@ -140,7 +140,7 @@ function ProfileEditor({form,account,config,onApplied}){
             onCancel={e=>{if(busy)e.preventDefault()}}>
             <form className="comment-sheet" onSubmit={apply}>
                 <header><h2>修改资料</h2>
-                    <div className="prism-ui"><GlassButton {...commentGlass} type="button" className="tool" aria-label="关闭" disabled={busy} onClick={()=>modal.current.close()}><X/></GlassButton></div>
+                    <div className="prism-ui"><DialogClose disabled={busy} onClick={()=>modal.current.close()}/></div>
                 </header>
                 {Object.entries(guestFields).map(([name,{label,type,maxLength,autoComplete}])=>
                     (form || name!=='email') && <label key={name}>{label}

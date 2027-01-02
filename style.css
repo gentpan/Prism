@@ -63,7 +63,7 @@ main.frame{padding-block:var(--content-gap)}
 /* Approximate each lens until the first frame is drawn, including without WebGL. */
 .primary [data-glass-nav]:not([data-glass-ready]),
 .actions .tool:not([aria-expanded=true],[data-glass-ready]),
-.footer-buttons .tool:not([data-hover=true],[data-copied=true],[data-glass-ready]),
+.footer-buttons .tool:not([data-glass-ready]),
 .related-action .tool:not([data-glass-ready]),
 .back-to-top .tool:not([data-glass-ready]){
  background:color-mix(in srgb,var(--paper) 76%,transparent);color:var(--ink);
@@ -995,6 +995,9 @@ body:not(.single-post) .prose :is(a:not(.wp-element-button):hover,.wp-block-file
 
 html:has(.comment-dialog[open]){overflow:hidden}
 .comment-dialog{width:min(680px,100% - 24px);max-width:none;max-height:calc(100dvh - 32px);margin:auto;overscroll-behavior:contain;padding:0;color:var(--ink);border:1px solid color-mix(in srgb,var(--paper) 80%,transparent);background:color-mix(in srgb,var(--paper) 93%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 20px 90px #0002,0 8px 24px #0001}
+.prism-ui .dialog-close{width:40px;height:40px;flex:none;padding:0;--glass-tint:var(--paper)}
+.prism-ui .dialog-close:not([data-glass-ready]){background:var(--wash);box-shadow:inset 0 0 0 1px var(--line)}
+.prism-ui .dialog-close svg{width:19px;height:19px;stroke-width:1.8}
 .comment-dialog::backdrop{background:rgb(10 10 12 / 26%);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .comment-sheet{padding:clamp(16px,3vw,28px)}
 .comment-sheet header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
@@ -1039,6 +1042,7 @@ html:has(.comment-dialog[open]){overflow:hidden}
 .comment-slide .comment-feedback svg{width:23px;height:23px}
 .comment-sheet .edit-form [role=alert]{font-size:14px;color:var(--soft)}
 @supports(corner-shape:squircle){
+ .prism-ui .dialog-close{border-radius:18px;corner-shape:squircle}
  .comment-dialog{border-radius:46px;corner-shape:squircle}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -1259,10 +1263,8 @@ html:has(.search-dialog[open]){overflow:hidden}
 .search-line>.pm-query-lens{color:var(--blue);width:26px;height:26px;stroke-width:2}
 #lookup.search-dialog .search-line input{padding:0;background:transparent;color:inherit;outline:none;border:0;border-radius:0;box-shadow:none;caret-color:var(--blue);font-size:21px;font-weight:500;line-height:1.5;appearance:none}
 .search-line input::placeholder{color:var(--soft);opacity:1;font-weight:400}
-.search-line .search-close{width:34px;height:34px;background:var(--search-tone);flex:none}
-.search-line .search-close svg{width:19px;height:19px}
 .search-line .search-clear,.search-dialog h2 button{font-size:13px;font-weight:450;color:var(--soft);min-height:32px}
-.search-dialog button:hover{color:var(--blue)}
+.search-dialog button:not(.dialog-close):hover{color:var(--blue)}
 .search-scopes{padding:16px var(--search-pad) 0;gap:6px}
 .search-scopes button{font-size:14px;min-height:34px;padding:0 16px;font-weight:500}
 .search-scopes button[aria-pressed=true]{background:var(--blue-fill);color:white}
@@ -1282,7 +1284,7 @@ html:has(.search-dialog[open]){overflow:hidden}
 .search-dialog [role=option] svg:last-child{width:16px;height:16px}
 .search-dialog mark{color:var(--blue);background:none;font-weight:650}
 @media(hover:hover){
- .search-dialog [role=option]:hover,.search-chips button:hover,.search-line .search-close:hover,.search-scopes button[aria-pressed=false]:hover{background:var(--search-hover)}
+ .search-dialog [role=option]:hover,.search-chips button:hover,.search-scopes button[aria-pressed=false]:hover{background:var(--search-hover)}
 }
 .search-dialog [role=option][aria-selected=true]{background:var(--blue-fill);color:#fff}
 .search-dialog [role=option][aria-selected=true] :is(mark,small,svg){color:inherit}
@@ -1303,7 +1305,7 @@ html:has(.search-dialog[open]){overflow:hidden}
 .search-loading i:nth-child(3){width:60%}
 @supports(corner-shape:squircle){
  .search-dialog{border-radius:44px;corner-shape:squircle}
- .search-dialog :is([role=option],button,img,kbd,.search-loading i){corner-shape:squircle;border-radius:18px}
+ .search-dialog :is([role=option],button:where(:not(.dialog-close)),img,kbd,.search-loading i){corner-shape:squircle;border-radius:18px}
  .search-dialog :is(kbd,.search-loading i){border-radius:8px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -1583,8 +1585,6 @@ html:has(.search-dialog[open]){overflow:hidden}
 body{display:flex;flex-direction:column;min-height:calc(100dvh - var(--wp-admin--admin-bar--height,0px))}
 /* Keep the oversized glass canvases from extending the scrollable page. */
 .foot-bounds{width:100%;overflow:clip;scroll-margin-top:100px}
-.footer-buttons .feed-copy[data-hover=true]{background:var(--blue-fill);color:white}
-.footer-buttons .feed-copy[data-copied=true]{background:#128747;color:white}
 .wp-watermark{
  --mark-space:max(var(--gutter),(100vw - var(--frame)) / 2);
  position:fixed;z-index:17;left:env(safe-area-inset-left,0px);bottom:env(safe-area-inset-bottom,0px);
@@ -1971,8 +1971,8 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 }
 .compose-dialog :is(header,footer){justify-content:space-between}
 .compose-dialog h2{font-size:20px;font-weight:600}
-.compose-dialog button{color:var(--soft);min-height:36px;padding:0 6px;font-size:14px;white-space:nowrap}
-.compose-dialog button:enabled:hover{color:var(--blue)}
+.compose-dialog button:where(:not(.dialog-close)){color:var(--soft);min-height:36px;padding:0 6px;font-size:14px;white-space:nowrap}
+.compose-dialog button:where(:not(.dialog-close)):enabled:hover{color:var(--blue)}
 .compose-dialog button:disabled{cursor:default;opacity:.48}
 .compose-dialog fieldset{min-width:0;padding:0;margin:14px 0 0;border:0}
 .compose-dialog textarea,.compose-row input{
@@ -2011,7 +2011,7 @@ img.prism-icon{display:inline-block;vertical-align:middle;object-fit:contain}
 .note-details{margin-top:14px;gap:5px;font-size:13px;color:var(--soft)}
 
 @supports(corner-shape:squircle){
- .compose-dialog :is(textarea,input,button,.compose-photo img,.compose-photo-loading),.note-compose-root .compose-primary,.note-form .compose-primary{border-radius:16px;corner-shape:squircle}
+ .compose-dialog :is(textarea,input,button:where(:not(.dialog-close)),.compose-photo img,.compose-photo-loading),.note-compose-root .compose-primary,.note-form .compose-primary{border-radius:16px;corner-shape:squircle}
  .compose-photo button{border-radius:10px}
  .compose-dialog textarea{border-radius:24px}
 }

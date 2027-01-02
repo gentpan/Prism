@@ -106,3 +106,18 @@
 }
 body:has(#prism-login-background) .prism-image-upload[data-phase=success]{background:var(--prism-blue)}
 body.wp-core-ui .prism-login #submit[data-prism-submit=success]{background-color:var(--prism-blue)!important;border-color:var(--prism-blue)!important}
+#prism-passkeys{scroll-margin-top:60px}
+.prism-key-fields{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:16px;margin-top:16px}
+.prism-key-fields label{display:grid;min-width:0;gap:6px}
+.prism-key-fields input,.prism-key-fields .button{min-height:38px;width:100%;margin:0}
+#prism-passkeys [role=status]:empty,#prism-passkeys table:not(:has(tr)){display:none}
+#prism-passkeys [role=status]{color:var(--blue)}
+#prism-passkeys table{width:100%;margin-top:16px;border-collapse:collapse;text-align:left}
+#prism-passkeys :is(th,td){padding:12px 0;border-top:1px solid var(--edge)}
+#prism-passkeys th{width:30%;padding-right:12px}
+#prism-passkeys td{color:var(--muted);line-height:2.3}
+#prism-passkeys td button{float:right}
+@container(max-width:640px){
+    .prism-key-fields{grid-template-columns:1fr}
+    #prism-passkeys td button{float:none;display:block;margin-top:6px}
+}

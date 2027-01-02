@@ -313,7 +313,10 @@ function prism_icon_library_dialog() {
         <header>
             <h2 id="prism-library-title">棱镜图标库</h2>
             <span class="prism-library-target"></span>
-            <button type="button" class="prism-library-close" aria-label="关闭图标库"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
+            <button type="button" class="prism-library-close" aria-label="关闭图标库">
+                <span aria-hidden="true"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
         </header>
         <div class="prism-library-body">
             <nav aria-label="图标分类"></nav>
@@ -337,6 +340,9 @@ function prism_icon_library_dialog() {
 
 function prism_enqueue_icon_picker( $standalone = false ) {
     add_action( 'admin_footer', 'prism_icon_library_dialog' );
+    // Reuse the small standalone lens bundle without loading the front-end app in wp-admin.
+    $lens = 'assets/login.min.js';
+    wp_enqueue_script( 'prism-picker-glass', get_parent_theme_file_uri( $lens ), [], filemtime( get_parent_theme_file_path( $lens ) ), true );
     if ( ! $standalone ) {
         add_action( 'admin_footer', 'prism_menu_controls' );
     }
